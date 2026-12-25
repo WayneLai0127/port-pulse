@@ -17,41 +17,34 @@ extension LoginItemService {
     static var live: LoginItemService {
         #if DEBUG
         if ScenarioDriver.isRunning { return LoginItemDemo().service }
-        #endif
+        // Not even connected to macOS, so that a build from Xcode or a test never becomes a login item.
+        return LoginItemService(unavailable: "Not available in Debug builds.", status: { .off }, register: {}, unregister: {}, openSettings: {})
+        #else
         return LoginItemService(
-            unavailable: unavailable(bundlePath: Bundle.main.bundlePath),
-            status: {
-                switch SMAppService.mainApp.status {
-                case .enabled: .on
-                case .requiresApproval: .needsApproval
-                // macOS says "not found" for an app that was never registered.
-                case .notRegistered, .notFound: .off
-                @unknown default: .off
-                }
-            },
+            unavailable: isTranslocated(Bundle.main.bundlePath) ? "Move Port Pulse to Applications first." : nil,
+            status: { Status(SMAppService.mainApp.status) },
             register: { try SMAppService.mainApp.register() },
-            unregister: {
-                do {
-                    try SMAppService.mainApp.unregister()
-                } catch let error as NSError where error.code == kSMErrorJobNotFound {
-                    // Already gone.
-                }
-            },
+            unregister: { try SMAppService.mainApp.unregister() },
             openSettings: { SMAppService.openSystemSettingsLoginItems() }
         )
-    }
-
-    static func unavailable(bundlePath: String) -> String? {
-        #if DEBUG
-        return "Not available in Debug builds."
-        #else
-        return isTranslocated(bundlePath) ? "Move Port Pulse to Applications first." : nil
         #endif
     }
 
     /// macOS runs a downloaded app from a random read-only folder until it is moved. That folder is gone at the next login.
     static func isTranslocated(_ bundlePath: String) -> Bool {
         bundlePath.contains("/AppTranslocation/")
+    }
+}
+
+extension LoginItemService.Status {
+    init(_ status: SMAppService.Status) {
+        self = switch status {
+        case .enabled: .on
+        case .requiresApproval: .needsApproval
+        // macOS says "not found" for an app that was never registered.
+        case .notRegistered, .notFound: .off
+        @unknown default: .off
+        }
     }
 }
 
@@ -74,15 +67,15 @@ final class LoginItem: ObservableObject {
 
     func setOn(_ isOn: Bool) {
         guard unavailable == nil else { return }
-        error = nil
+        var reason: String?
         do {
             try isOn ? service.register() : service.unregister()
-            refresh()
         } catch {
-            refresh()
-            // Registering can fail only because the user still has to approve it, which the status says better.
-            if (status != .off) != isOn { self.error = "macOS did not change this: \(error.localizedDescription)" }
+            reason = error.localizedDescription
         }
+        refresh()
+        // Only the status counts. macOS also throws when the user still has to approve it, or when it was off already.
+        error = (status != .off) == isOn ? nil : "macOS did not change this. \(reason ?? "")"
     }
 
     func openSettings() { service.openSettings() }

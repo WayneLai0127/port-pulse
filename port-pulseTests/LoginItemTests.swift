@@ -1,3 +1,4 @@
+import ServiceManagement
 import XCTest
 @testable import port_pulse
 
@@ -66,7 +67,7 @@ final class LoginItemTests: XCTestCase {
         mac.failure = Refused()
         item.setOn(true)
         XCTAssertEqual(item.status, .off)
-        XCTAssertEqual(item.error, "macOS did not change this: refused")
+        XCTAssertEqual(item.error, "macOS did not change this. refused")
         item.menuWillOpen()
         XCTAssertNil(item.error)
 
@@ -74,6 +75,31 @@ final class LoginItemTests: XCTestCase {
         item.setOn(false)
         XCTAssertEqual(item.status, .on)
         XCTAssertNotNil(item.error)
+    }
+
+    func testTurningOffWhatIsAlreadyGoneIsNotAnError() {
+        let mac = FakeMac(), item = LoginItem(service: mac.service())
+        mac.status = .on
+        item.menuWillOpen()
+        mac.status = .off
+        mac.failure = Refused()
+        item.setOn(false)
+        XCTAssertEqual(item.status, .off)
+        XCTAssertNil(item.error)
+    }
+
+    func testAChangeThatDidNothingIsAnErrorToo() {
+        let mac = FakeMac(), item = LoginItem(service: mac.service())
+        mac.afterRegistering = .off
+        item.setOn(true)
+        XCTAssertNotNil(item.error)
+    }
+
+    func testReadsTheStatusOfMacOS() {
+        let expected: [(SMAppService.Status, LoginItemService.Status)] = [
+            (.enabled, .on), (.requiresApproval, .needsApproval), (.notRegistered, .off), (.notFound, .off),
+        ]
+        for (status, result) in expected { XCTAssertEqual(LoginItemService.Status(status), result) }
     }
 
     func testDoesNotAskMacOSWhenUnavailable() {
