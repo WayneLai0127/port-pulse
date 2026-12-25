@@ -46,6 +46,7 @@ struct PortListView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
+            .accessibilityValue(isOpen.wrappedValue ? "expanded" : "collapsed")
             .accessibilityIdentifier(id)
             if isOpen.wrappedValue { ForEach(rows) { row($0) } }
         }
@@ -89,11 +90,17 @@ struct PortListView: View {
         return VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 Text(verbatim: process.name).lineLimit(1).truncationMode(.middle)
-                if listing.holders.count > 1 { Text(verbatim: "+\(listing.holders.count - 1)").foregroundStyle(.secondary) }
+                if listing.holders.count > 1 {
+                    Text(verbatim: "+\(listing.holders.count - 1)").foregroundStyle(.secondary)
+                        .accessibilityLabel("and \(listing.holders.count - 1) more")
+                }
             }
-            UptimeText(seconds: uptime, isStale: Uptime.isStale(uptime, process: process, port: listing.port, isPinned: isPinned))
-            if let folder = process.shownFolder {
-                Text(verbatim: folder).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+            HStack(spacing: 6) {
+                UptimeText(seconds: uptime, isStale: Uptime.isStale(uptime, process: process, port: listing.port, isPinned: isPinned))
+                    .fixedSize()
+                if let folder = process.shownFolder {
+                    Text(verbatim: folder).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                }
             }
         }
     }

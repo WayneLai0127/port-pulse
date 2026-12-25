@@ -58,11 +58,13 @@ if [ -n "$port" ]; then
   "$program" -I "$here/demo-server.py" "$((port + 1))" plain >/dev/null 2>&1 &
   bystander=$!; pids+=("$bystander"); disown "$bystander"
   if [ "$kind" = list ]; then
+    next=$((port + 2))
     for name in shop-api docs; do
       mkdir -p "../$name"
       cd "../$name"
-      "$program" -I "$here/demo-server.py" "$((port + 2 + (${#name} == 4)))" plain >/dev/null 2>&1 &
+      "$program" -I "$here/demo-server.py" "$next" plain >/dev/null 2>&1 &
       pids+=("$!"); disown "$!"
+      next=$((next + 1))
     done
     player="/private/tmp/port-pulse-demo/Applications/Demo Player.app/Contents/MacOS"
     mkdir -p "$player"
