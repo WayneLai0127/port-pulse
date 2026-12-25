@@ -6,6 +6,7 @@ struct MenuContentView: View {
     @ObservedObject var portEntry: PortEntry
     let stop: StopController
     let list: PortListController
+    let loginItem: LoginItem
     @FocusState private var isEditingPort: Bool
 
     var body: some View {
@@ -24,6 +25,7 @@ struct MenuContentView: View {
             .accessibilityIdentifier("interval")
             Toggle("Show port in menu bar", isOn: $settings.showsPort)
                 .accessibilityIdentifier("showsPort")
+            LoginItemView(loginItem: loginItem)
             Divider()
             Button("Quit Port Pulse") { NSApp.terminate(nil) }
                 .accessibilityIdentifier("quit")

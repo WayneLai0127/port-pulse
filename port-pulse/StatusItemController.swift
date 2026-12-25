@@ -10,18 +10,20 @@ final class StatusItemController: NSObject {
     let portEntry: PortEntry
     let stop: StopController
     let list: PortListController
+    private let loginItem: LoginItem
     private var subscription: AnyCancellable?
 
     var button: NSStatusBarButton { statusItem.button! }
 
-    init(settings: AppSettings, monitor: PortMonitor, stop: StopController) {
+    init(settings: AppSettings, monitor: PortMonitor, stop: StopController, loginItem: LoginItem) {
+        self.loginItem = loginItem
         self.stop = stop
         portEntry = PortEntry(settings: settings)
         list = PortListController(settings: settings, monitor: monitor, portEntry: portEntry, stop: stop)
         super.init()
 
         let content = NSHostingController(rootView: MenuContentView(
-            settings: settings, monitor: monitor, portEntry: portEntry, stop: stop, list: list
+            settings: settings, monitor: monitor, portEntry: portEntry, stop: stop, list: list, loginItem: loginItem
         ))
         // Without this the popover is placed before SwiftUI knows its size, and opens far below the menu bar.
         content.sizingOptions = .preferredContentSize
@@ -61,6 +63,7 @@ final class StatusItemController: NSObject {
             // The port field only takes typing in the active app's key window.
             NSApp.activate()
             list.menuWillOpen()
+            loginItem.menuWillOpen()
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
         }

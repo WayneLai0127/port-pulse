@@ -188,7 +188,7 @@ final class ScenarioDriver {
 
     private func log(_ command: String) {
         let time = Date().formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits))
-        let controls = ["port", "interval", "showsPort", "stopMessage"].compactMap { id in
+        let controls = ["port", "interval", "showsPort", "openAtLogin", "stopMessage"].compactMap { id in
             NSApp.windows.lazy.filter(\.isVisible).compactMap { Self.control(id, in: $0.contentView) }.first.map { "\(id)=\($0.value)" }
         }
         print("\(time) \(command) | item: \(item) | menu: \(controls.isEmpty ? "closed" : controls.joined(separator: " "))")
