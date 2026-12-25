@@ -1,0 +1,42 @@
+#!/bin/bash
+# build-release <version> <output directory>
+#
+# Builds the app for Apple silicon and Intel, checks it, and writes Port-Pulse-<version>.zip and its SHA-256.
+# The app is signed ad hoc, not notarized, because that needs a paid Apple developer account.
+set -euo pipefail
+[ $# = 2 ] || { sed -n '2,5p' "$0"; exit 2; }
+version=$1 out=$2
+fail() { echo "build-release: $1" >&2; exit 1; }
+number='(0|[1-9][0-9]*)'
+[[ $version =~ ^$number\.$number\.$number$ ]] || fail "not a version like 1.2.3: $version"
+
+here=$(cd "$(dirname "$0")" && pwd)
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+derived=$(mktemp -d)
+trap 'rm -rf "$derived"' EXIT
+
+# Without the last setting Xcode adds an entitlement that lets other programs debug the app.
+xcodebuild build -quiet -project "$here/../port-pulse.xcodeproj" -scheme port-pulse -configuration Release \
+  -destination 'generic/platform=macOS' -derivedDataPath "$derived" ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- \
+  MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$version" CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
+app="$derived/Build/Products/Release/port-pulse.app"
+binary="$app/Contents/MacOS/port-pulse"
+
+"$here/check-release" "$app"
+built=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+[ "$built" = "$version" ] || fail "the app says it is version $built"
+architectures=" $(lipo -archs "$binary") "
+[[ $architectures == *" arm64 "* && $architectures == *" x86_64 "* ]] || fail "the app only runs on:$architectures"
+codesign --verify --strict --deep "$app"
+signature=$(codesign --display --verbose=2 "$app" 2>&1)
+[[ $signature =~ flags=0x[0-9a-f]+\([a-z,]*runtime ]] || fail "the hardened runtime is off"
+entitlements=$(codesign --display --entitlements - "$app" 2>/dev/null)
+[[ $entitlements != *get-task-allow* ]] || fail "other programs may debug the app"
+
+zip="Port-Pulse-$version.zip"
+rm -f "$out/$zip"
+# Without the last two options the zip carries a "._" file for every file.
+ditto -c -k --keepParent --norsrc --noextattr "$app" "$out/$zip"
+cd "$out"
+shasum -a 256 "$zip" | tee "$zip.sha256"

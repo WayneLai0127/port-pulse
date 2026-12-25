@@ -1,0 +1,11 @@
+#!/bin/bash
+# test: runs all tests, and fails if one was skipped.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+xcodebuild test -project port-pulse.xcodeproj -scheme port-pulse -destination 'platform=macOS' CODE_SIGN_IDENTITY=- | tee "$log"
+if grep -E "Test Case .* skipped" "$log"; then
+  echo "A test was skipped"
+  exit 1
+fi
