@@ -1,0 +1,2 @@
+menu closed, 25 s:   0:00.26 ->   0:01.13
+menu open with 4 other ports, 25 s:   0:01.75 ->   0:02.88

@@ -1,0 +1,24 @@
+Debug build of e111edc
+before, listeners on 38200 and 38201:
+  nothing
+demo server (stubborn) started, pid 81039; bystander on 38201, pid 81040; process group 80992 and 80992
+during, listeners on 38200 and 38201:
+  Python 81039 IPv4 127.0.0.1:38200 (LISTEN)
+  Python 81040 IPv4 127.0.0.1:38201 (LISTEN)
+13:17:24 (item changed) | item: Port 38200: Running | 38200 | menu: closed
+13:17:25 click item | item: Port 38200: Running | 38200 | menu: closed
+13:17:27 click stop-0 | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1
+13:17:28 click confirmStop | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1
+SIGNAL 15 to pid 81039
+demo server 81039 ignored SIGTERM
+13:17:41 click forceQuit-0 | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 stopMessage=Python has not stopped yet.
+13:17:44 click confirmStop | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 stopMessage=Python has not stopped yet.
+SIGNAL 9 to pid 81039
+13:17:46 (item changed) | item: Port 38200: Nothing is listening | 38200 | menu: port=38200 interval=5 seconds showsPort=1 stopMessage=Stopped Python.
+13:17:47 quit | item: Port 38200: Nothing is listening | 38200 | menu: port=38200 interval=5 seconds showsPort=1 stopMessage=Stopped Python.
+app exited, pid 81084
+still during, listeners on 38200 and 38201:
+  Python 81040 IPv4 127.0.0.1:38201 (LISTEN)
+demo servers stopped by this script
+after, listeners on 38200 and 38201:
+  nothing

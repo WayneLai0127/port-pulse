@@ -1,0 +1,22 @@
+Debug build of e111edc
+before, listeners on 38200 and 38201:
+  nothing
+demo server (plain) started, pid 79551; bystander on 38201, pid 79552; process group 79514 and 79514
+during, listeners on 38200 and 38201:
+  Python 79551 IPv4 127.0.0.1:38200 (LISTEN)
+  Python 79552 IPv4 127.0.0.1:38201 (LISTEN)
+13:16:35 (item changed) | item: Port 38200: Running | 38200 | menu: closed
+13:16:36 click item | item: Port 38200: Running | 38200 | menu: closed
+13:16:38 click stop-0 | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1
+13:16:40 click cancelStop | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1
+13:16:41 click stop-0 | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1
+13:16:43 click confirmStop | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1
+SIGNAL 15 to pid 79551
+13:16:45 (item changed) | item: Port 38200: Nothing is listening | 38200 | menu: port=38200 interval=5 seconds showsPort=1 stopMessage=Stopped Python.
+13:16:47 quit | item: Port 38200: Nothing is listening | 38200 | menu: port=38200 interval=5 seconds showsPort=1 stopMessage=Stopped Python.
+app exited, pid 79586
+still during, listeners on 38200 and 38201:
+  Python 79552 IPv4 127.0.0.1:38201 (LISTEN)
+demo servers stopped by this script
+after, listeners on 38200 and 38201:
+  nothing

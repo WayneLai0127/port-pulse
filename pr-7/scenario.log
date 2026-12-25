@@ -1,0 +1,39 @@
+Debug build of 3d7a68c
+before, listeners on 38200 38201:
+  nothing
+demo server (plain) started, pid 36373; bystander on 38201, pid 36374; process group 33633 and 33633
+during, listeners on 38200 38201:
+  Python 36373 IPv4 127.0.0.1:38200 (LISTEN)
+  Python 36374 IPv4 127.0.0.1:38201 (LISTEN)
+login item is simulated in this recording, macOS is not asked
+only servers started by this script are listed, and apps in /private/tmp/port-pulse-demo/Applications count as installed
+13:40:44 (item changed) | item: Port 38200: Running | 38200 | menu: closed
+13:40:45 click item | item: Port 38200: Running | 38200 | menu: closed
+13:40:47 click openAtLogin | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=0
+simulated login item: on
+13:40:50 note on | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=1
+13:40:50 click openAtLogin | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=1
+simulated login item: off
+13:40:53 note off | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=0
+13:40:53 click openAtLogin | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=0
+simulated login item: needsApproval
+13:40:56 note needs approval | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=1
+13:40:56 click openLoginItems | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=1
+simulated login item: would open System Settings
+13:40:58 click openAtLogin | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=1
+simulated login item: off
+13:41:00 note off | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=0
+13:41:00 click openAtLogin | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=0
+simulated login item: error
+13:41:03 note failed, still off | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=0
+13:41:04 click item | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=0
+13:41:05 click item | item: Port 38200: Running | 38200 | menu: closed
+13:41:07 note the error is gone | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=0
+13:41:08 quit | item: Port 38200: Running | 38200 | menu: port=38200 interval=5 seconds showsPort=1 openAtLogin=0
+app exited, pid 36416
+still during, listeners on 38200 38201:
+  Python 36373 IPv4 127.0.0.1:38200 (LISTEN)
+  Python 36374 IPv4 127.0.0.1:38201 (LISTEN)
+demo servers stopped by this script
+after, listeners on 38200 38201:
+  nothing
