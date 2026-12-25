@@ -42,10 +42,32 @@ final class PortSectionsTests: XCTestCase {
     }
 }
 
+final class PortListingScanTests: XCTestCase {
+    // Several servers often share a parent, and reading a process is what makes this scan slower than the others.
+    func testReadsEachProcessOnceForAllPorts() {
+        let world = World(), reads = Reads()
+        world.run(.fake(10, parent: 1), on: nil)
+        for port in 0..<4 { world.run(.fake(pid_t(500 + port), parent: 10), on: UInt16(3000 + port)) }
+        var table = world.table
+        table.process = { [process = table.process] in reads.add($0); return process($0) }
+
+        let scan = PortScan(port: 3000, table: table, startedAt: .now, listsAllPorts: true)
+        XCTAssertEqual(scan.listings?.map(\.port), [3001, 3002, 3003])
+        XCTAssertEqual(reads.counts, [10: 1, 500: 1, 501: 1, 502: 1, 503: 1])
+    }
+
+    private final class Reads: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _counts: [pid_t: Int] = [:]
+        var counts: [pid_t: Int] { lock.withLock { _counts } }
+        func add(_ pid: pid_t) { lock.withLock { _counts[pid, default: 0] += 1 } }
+    }
+}
+
 final class UptimeTests: XCTestCase {
     func testText() {
         let texts: [(TimeInterval, String)] = [
-            (0, "up less than a minute"), (59, "up less than a minute"), (60, "up 1 min"), (3599, "up 59 min"),
+            (0, "up <1 min"), (59, "up <1 min"), (60, "up 1 min"), (3599, "up 59 min"),
             (3600, "up 1 h"), (86399, "up 23 h"), (86400, "up 1 d"), (200_000, "up 2 d"),
         ]
         for (seconds, text) in texts { XCTAssertEqual(Uptime.text(seconds), text) }
@@ -64,6 +86,8 @@ final class UptimeTests: XCTestCase {
         XCTAssertFalse(Uptime.isStale(hours - 1, process: .fake(1), port: 3000, isPinned: false))
         XCTAssertFalse(Uptime.isStale(hours, process: .fake(1), port: 3000, isPinned: true))
         XCTAssertFalse(Uptime.isStale(hours, process: docker, port: 3000, isPinned: false))
+        let app = RunningProcess.fake(1, name: "Player", path: "/Applications/Player.app/Contents/MacOS/Player")
+        XCTAssertFalse(Uptime.isStale(hours, process: app, port: 3000, isPinned: false))
     }
 
     func testTheOldestHolderCounts() {

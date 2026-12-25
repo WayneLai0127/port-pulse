@@ -39,6 +39,7 @@ final class ScenarioDriver {
             .filter { !$0.isEmpty }
         mirror = ItemMirrorPanel(button: button)
         if let limit = Self.staleSeconds { print("servers count as forgotten after \(Int(limit)) s in this recording, not 8 h") }
+        print("only servers started by this script are listed, and apps in /private/tmp/port-pulse-demo/Applications count as installed")
 
         // Common modes, so the script keeps running while an alert or a menu is open.
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in

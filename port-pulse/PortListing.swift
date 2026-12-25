@@ -80,15 +80,15 @@ enum Uptime {
 
     static func text(_ seconds: TimeInterval) -> String {
         switch seconds {
-        case ..<60: "up less than a minute"
+        case ..<60: "up <1 min"
         case ..<3600: "up \(Int(seconds / 60)) min"
         case ..<86400: "up \(Int(seconds / 3600)) h"
         default: "up \(Int(seconds / 86400)) d"
         }
     }
 
-    /// Pinned ports are meant to stay up, and there is no point in pointing at what cannot be stopped here.
+    /// Pinned ports and installed apps are meant to stay up, and there is no point in pointing at what cannot be stopped here.
     static func isStale(_ seconds: TimeInterval, process: RunningProcess, port: UInt16, isPinned: Bool, limit: TimeInterval = limit) -> Bool {
-        seconds >= limit && !isPinned && StopRule.reason(against: process, port: port) == nil
+        seconds >= limit && !isPinned && !BackgroundRule.matches(process) && StopRule.reason(against: process, port: port) == nil
     }
 }

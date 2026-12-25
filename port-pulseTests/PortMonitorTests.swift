@@ -82,6 +82,19 @@ final class PortMonitorTests: XCTestCase {
         XCTAssertGreaterThan(starts[1], asked)
     }
 
+    func testAskingForAllPortsDuringACheckRunsAnotherOneWithThem() async {
+        let gate = Gate()
+        monitor = PortMonitor(settings: settings, table: gate.table)
+        var hasListings: [Bool] = []
+        monitor.onScan = { hasListings.append($0.listings != nil) }
+        monitor.check()
+        await waitUntil { gate.waiting == 1 }
+        monitor.listsAllPorts = true
+        gate.open()
+        await waitUntil { hasListings.count == 2 }
+        XCTAssertEqual(hasListings, [false, true])
+    }
+
     func testAResultForThePreviousPortIsNotShown() async {
         let gate = Gate()
         monitor = PortMonitor(settings: settings, table: gate.table)
