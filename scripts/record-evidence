@@ -4,10 +4,12 @@
 # Runs a Debug build with a scenario (see ScenarioDriver.swift) and records only that app's own windows.
 # Writes app.mp4, app.gif and scenario.log. The scenario must end with "quit" before the recording does.
 # SERVE=<port> runs a demo server on 127.0.0.1 meanwhile, and logs who listens on that port before, during and after.
+# BUSY=1 makes that a server that listens but never accepts.
+# REVISION=<commit> names the build in the log, when it is not the one checked out here.
 # CROP=<x,y,width,height> limits the recording to part of the main display, in points from the top left.
 # Look at the frames before publishing them. Needs the Screen Recording permission, and ffmpeg for the GIF.
 set -euo pipefail
-[ $# = 4 ] || { sed -n '2,9p' "$0"; exit 2; }
+[ $# = 4 ] || { sed -n '2,11p' "$0"; exit 2; }
 app=$1 seconds=$2 out=$3 scenario=$4 port=${SERVE:-}
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
@@ -27,11 +29,15 @@ listeners() {
 }
 
 swiftc -parse-as-library "$here/recorder.swift" -o "$work/recorder"
-echo "Debug build of $(git -C "$here" describe --always --dirty)" > "$log"
+echo "Debug build of ${REVISION:-$(git -C "$here" describe --always --dirty)}" > "$log"
 listeners "before" >> "$log"
 if [ -n "$port" ]; then
   if lsof -nP -t -iTCP:"$port" -sTCP:LISTEN >/dev/null; then echo "port $port is already in use"; exit 1; fi
-  python3 -I -m http.server "$port" --bind 127.0.0.1 --directory "$work/www" >/dev/null 2>&1 &
+  if [ -n "${BUSY:-}" ]; then
+    python3 -I "$here/busy-server.py" "$port" >/dev/null 2>&1 &
+  else
+    python3 -I -m http.server "$port" --bind 127.0.0.1 --directory "$work/www" >/dev/null 2>&1 &
+  fi
   server=$!; pids+=("$server"); disown "$server"
   sleep 1
   echo "demo server started, pid $server" >> "$log"
@@ -45,6 +51,7 @@ pid=$!; pids+=("$pid"); disown "$pid"
 if grep 'SCENARIO FAILED' "$log"; then exit 1; fi
 tail -1 "$log" | grep -q ' quit | ' || { echo "the recording ended before the scenario did"; exit 1; }
 if [ -n "$port" ]; then
+  listeners "still during" >> "$log"
   kill "$server"; sleep 0.5
   echo "demo server stopped" >> "$log"
   listeners "after" >> "$log"
