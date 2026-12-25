@@ -1,0 +1,15 @@
+Debug build of 53156cb
+before, lsof -nP -iTCP:38200 -sTCP:LISTEN:
+  nothing
+demo server started, pid 54161
+during, lsof -nP -iTCP:38200 -sTCP:LISTEN:
+  Python 54161 IPv4 127.0.0.1:38200 (LISTEN)
+12:27:03 click item | item: IDLE 3000
+12:27:05 select port | item: IDLE 3000
+12:27:06 type 38200 | item: IDLE 3000
+12:27:10 click item | item: RUNNING 38200
+12:27:12 note menu closed again | item: RUNNING 38200
+12:27:14 quit | item: RUNNING 38200
+demo server stopped
+after, lsof -nP -iTCP:38200 -sTCP:LISTEN:
+  nothing
