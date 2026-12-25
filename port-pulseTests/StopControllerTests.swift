@@ -8,14 +8,13 @@ final class StopControllerTests: XCTestCase {
     private var settings: AppSettings!
     private var monitor: PortMonitor!
     private var stop: StopController!
-    private var elapsed = Duration.zero
+    private let clock = TestClock()
 
     override func setUp() async throws {
         world.run(server, on: 3000)
         settings = AppSettings(defaults: temporaryDefaults())
-        monitor = PortMonitor(settings: settings, table: world.table)
-        let start = ContinuousClock.now
-        stop = StopController(settings: settings, monitor: monitor, stopper: world.stopper) { [unowned self] in start + elapsed }
+        monitor = PortMonitor(settings: settings, table: world.table) { [clock] in clock.now() }
+        stop = StopController(settings: settings, monitor: monitor, stopper: world.stopper)
         await check()
     }
 
@@ -42,18 +41,19 @@ final class StopControllerTests: XCTestCase {
 
     func testOffersForceQuitOnlyAfterAWhileAndAsksAgain() async {
         confirmStop()
-        elapsed = .seconds(2)
+        await check()
+        XCTAssertEqual(stop.message, "Stopping node…")
+        clock.advance(by: .seconds(2))
         await check()
         XCTAssertEqual(stop.message, "node has not stopped yet.")
         XCTAssertFalse(stop.canForceQuit)
-        elapsed = .seconds(10)
+        clock.advance(by: .seconds(8))
         await check()
         XCTAssertTrue(stop.canForceQuit)
         XCTAssertEqual(world.signals.count, 1, "never sends a second signal by itself")
 
         stop.ask(toStop: server, with: .kill)
         XCTAssertEqual(world.signals.count, 1)
-        elapsed = .zero // scans use the real clock, and must not seem older than this signal
         stop.confirm()
         XCTAssertEqual(world.signals.map(\.number), [SIGTERM, SIGKILL])
         world.end(500)
@@ -63,7 +63,7 @@ final class StopControllerTests: XCTestCase {
 
     func testASlowServerCanStillStopByItself() async {
         confirmStop()
-        elapsed = .seconds(30)
+        clock.advance(by: .seconds(30))
         await check()
         XCTAssertTrue(stop.canForceQuit)
         world.end(500)
@@ -80,6 +80,45 @@ final class StopControllerTests: XCTestCase {
         await check()
         XCTAssertEqual(stop.message, "node started again (pid 501).")
         XCTAssertEqual(world.signals.map(\.pid), [500])
+    }
+
+    func testOnlyAPromptNewcomerCountsAsARestart() async {
+        for (wait, message) in [(14, "node started again (pid 501)."), (16, "Stopped node.")] {
+            world.end(501)
+            world.run(server, on: 3000)
+            await check()
+            confirmStop()
+            world.end(500)
+            clock.advance(by: .seconds(wait))
+            await check()
+            world.run(.fake(501), on: 3000)
+            await check()
+            XCTAssertEqual(stop.message, message, "after \(wait) s")
+        }
+    }
+
+    // It can exit between the scan and the look at the process itself.
+    func testDoesNotCountTheStoppedProcessAsAnotherOne() async {
+        confirmStop()
+        let scan = PortScan(port: 3000, table: world.table, startedAt: clock.now())
+        world.end(500)
+        monitor.onScan?(scan)
+        XCTAssertEqual(stop.message, "Stopped node.")
+    }
+
+    func testReportsAnotherProgramInTheSameProcess() async {
+        confirmStop()
+        world.run(.fake(500, name: "ruby", path: "/opt/ruby"), on: 3000)
+        await check()
+        XCTAssertEqual(stop.message, "Port 3000 is now used by ruby (pid 500).")
+    }
+
+    func testStopsWaitingAfterFiveMinutes() async {
+        confirmStop()
+        clock.advance(by: .seconds(300))
+        await check()
+        XCTAssertNil(stop.stopping)
+        XCTAssertNil(stop.message)
     }
 
     func testReportsAnotherProgramOnThePort() async {
@@ -126,9 +165,27 @@ final class StopControllerTests: XCTestCase {
         XCTAssertEqual(stop.message, "node (pid 500) no longer uses port 3000.")
     }
 
+    // A new row above would move the Stop button to where something else was.
+    func testTheQuestionGoesAwayWhenTheRowsChange() async {
+        stop.ask(toStop: server, with: .terminate)
+        await check()
+        XCTAssertNotNil(stop.confirmation)
+        world.run(.fake(400), on: 3000)
+        await check()
+        XCTAssertNil(stop.confirmation)
+        XCTAssertEqual(stop.message, "What uses port 3000 has changed, so nothing was stopped.")
+    }
+
+    func testTheQuestionGoesAwayWhenTheListCannotBeRead() async {
+        stop.ask(toStop: server, with: .terminate)
+        world.listeners = nil
+        await check()
+        XCTAssertNil(stop.confirmation)
+    }
+
     func testChangingThePortDropsEverything() async {
         confirmStop()
-        elapsed = .seconds(12)
+        clock.advance(by: .seconds(12))
         await check()
         stop.ask(toStop: server, with: .kill)
         settings.port = 4000
@@ -141,7 +198,7 @@ final class StopControllerTests: XCTestCase {
 
     // A scan that began before the signal may finish after it, and must not decide the outcome.
     func testIgnoresAScanThatStartedBeforeTheSignal() async {
-        let old = PortScan(port: 3000, table: world.table, startedAt: .now - .seconds(60))
+        let old = PortScan(port: 3000, table: world.table, startedAt: clock.now())
         confirmStop()
         world.end(500)
         monitor.onScan?(old)

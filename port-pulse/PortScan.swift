@@ -18,7 +18,7 @@ struct PortScan: Sendable {
 
     var status: PortStatus { pids.map { $0.isEmpty ? .idle : .running } ?? .unknown }
 
-    init(port: UInt16, table: ProcessTable, startedAt: ContinuousClock.Instant = .now) {
+    init(port: UInt16, table: ProcessTable, startedAt: ContinuousClock.Instant) {
         self.port = port
         self.startedAt = startedAt
         pids = table.listeners().map { $0[port] ?? [] }

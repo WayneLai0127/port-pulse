@@ -85,6 +85,8 @@ struct PortHoldersView: View {
             HStack {
                 Button("Cancel") { stop.cancel() }.accessibilityIdentifier("cancelStop")
                 Button(isForced ? "Force Quit" : "Stop", role: .destructive) { stop.confirm() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
                     .accessibilityIdentifier("confirmStop")
             }
         }

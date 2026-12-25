@@ -11,7 +11,7 @@ final class StatusItemControllerTests: XCTestCase {
     override func setUp() async throws {
         settings = AppSettings(defaults: temporaryDefaults())
         monitor = PortMonitor(settings: settings, table: ports.table)
-        controller = StatusItemController(settings: settings, monitor: monitor, stop: StopController(settings: settings, monitor: monitor))
+        controller = StatusItemController(settings: settings, monitor: monitor, stop: StopController(settings: settings, monitor: monitor, stopper: World().stopper))
     }
 
     override func tearDown() async throws {

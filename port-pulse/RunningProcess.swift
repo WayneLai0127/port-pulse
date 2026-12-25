@@ -9,7 +9,7 @@ struct RunningProcess: Equatable, Sendable {
     let user: uid_t
     let realUser: uid_t
     let name: String
-    /// Nil if the program file has been deleted or replaced since the process started.
+    /// Nil if the program file has been deleted since the process started.
     let path: String?
     let folder: String?
 
@@ -24,7 +24,7 @@ struct RunningProcess: Equatable, Sendable {
         let size = Int32(MemoryLayout<proc_bsdinfo>.size)
         guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
 
-        // `pbi_comm` is cut to 15 characters, `pbi_name` is not.
+        // `pbi_comm` is cut to 15 characters, `pbi_name` to 31.
         let name = string(from: info.pbi_name), shortName = string(from: info.pbi_comm)
         var path = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
         let hasPath = proc_pidpath(pid, &path, UInt32(path.count)) > 0

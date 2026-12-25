@@ -102,6 +102,8 @@ final class StopRuleTests: XCTestCase {
         XCTAssertEqual(reason("OrbStack Helper", "/Applications/OrbStack.app/Contents/Frameworks/OrbStack Helper"), container)
         XCTAssertEqual(reason("limactl", "/opt/homebrew/bin/limactl"), container)
         XCTAssertEqual(reason("ssh", "/usr/bin/ssh"), "Forwarded over SSH. Close that connection instead.")
+        XCTAssertNotNil(reason("autossh", "/opt/homebrew/bin/autossh"))
+        XCTAssertNotNil(reason("ruby", "/System/Library/Frameworks/Ruby.framework/Versions/2.6/usr/bin/ruby"))
         XCTAssertEqual(reason("rapportd", "/usr/libexec/rapportd"), "Part of macOS.")
         let airPlay = "/System/Library/CoreServices/AirPlay Receiver.app/Contents/MacOS/AirPlay Receiver"
         XCTAssertEqual(reason("AirPlay Receiver", airPlay, port: 5000), "AirPlay Receiver. Turn it off in System Settings.")
@@ -120,11 +122,11 @@ final class PortScanTests: XCTestCase {
         world.run(.fake(30, parent: 10), on: 3000)
         world.run(.fake(40), on: 4000)
 
-        let scan = PortScan(port: 3000, table: world.table)
+        let scan = PortScan(port: 3000, table: world.table, startedAt: .now)
         XCTAssertEqual(scan.holders.map(\.process.pid), [20, 30])
         XCTAssertEqual(scan.holders.map(\.workers), [2, 0])
         XCTAssertEqual(scan.status, .running)
-        XCTAssertEqual(PortScan(port: 5000, table: world.table).status, .idle)
+        XCTAssertEqual(PortScan(port: 5000, table: world.table, startedAt: .now).status, .idle)
     }
 
     func testDemoTableHidesEverythingElse() {
@@ -155,7 +157,7 @@ final class PortScanTests: XCTestCase {
             port = table.listeners()?.keys.first
             usleep(10_000)
         }
-        let found = try XCTUnwrap(PortScan(port: XCTUnwrap(port), table: table).holders.first?.process)
+        let found = try XCTUnwrap(PortScan(port: XCTUnwrap(port), table: table, startedAt: .now).holders.first?.process)
         XCTAssertEqual(found.pid, pid)
         XCTAssertEqual(found.parent, getpid())
         XCTAssertEqual(found.name, "nc")
@@ -177,6 +179,14 @@ extension RunningProcess {
     ) -> RunningProcess {
         RunningProcess(pid: pid, startTime: startTime, parent: parent, user: user, realUser: realUser, name: name, path: path, folder: "/tmp")
     }
+}
+
+/// Time that passes only when a test says so, plus a little on every look so that no two moments are the same.
+final class TestClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var time = ContinuousClock.now
+    func now() -> ContinuousClock.Instant { lock.withLock { time += .microseconds(1); return time } }
+    func advance(by duration: Duration) { lock.withLock { time += duration } }
 }
 
 /// Made-up processes, and a record of the signals sent to them. No real process is touched.

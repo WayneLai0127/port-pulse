@@ -12,14 +12,17 @@ final class PortMonitor: ObservableObject {
 
     private let settings: AppSettings
     private let table: ProcessTable
+    /// The time, which tests replace.
+    let now: @Sendable () -> ContinuousClock.Instant
     private var timer: Timer?
     private var subscriptions: Set<AnyCancellable> = []
     private(set) var isChecking = false
     private var needsAnotherCheck = false
 
-    init(settings: AppSettings, table: ProcessTable = .live) {
+    init(settings: AppSettings, table: ProcessTable = .live, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }) {
         self.settings = settings
         self.table = table
+        self.now = now
     }
 
     var isMonitoring: Bool { timer != nil }
@@ -43,7 +46,9 @@ final class PortMonitor: ObservableObject {
         isChecking = true
         Task {
             let port = settings.port
-            let scan = await Task.detached(priority: .utility) { [table] in PortScan(port: port, table: table) }.value
+            let scan = await Task.detached(priority: .utility) { [table, now] in
+                PortScan(port: port, table: table, startedAt: now())
+            }.value
             isChecking = false
             let isOutdated = port != settings.port
             if !isOutdated { publish(scan) }

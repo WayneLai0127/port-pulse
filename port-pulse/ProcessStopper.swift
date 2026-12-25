@@ -16,11 +16,11 @@ struct ProcessStopper: Sendable {
         case failed(errno: Int32)
     }
 
-    var table: ProcessTable = .live
+    var table = ProcessTable.live
     /// Returns 0 or the error number.
     var send: @Sendable (pid_t, Int32) -> Int32 = Self.sendSignal
 
-    /// Checks everything again on fresh data right before the signal.
+    /// Checks everything again on fresh data right before the signal. That takes a few milliseconds, once per click.
     /// A process can still exit and its pid be reused in the microseconds in between. macOS has no way to rule that out.
     func stop(_ confirmed: RunningProcess, port: UInt16, with signal: Signal) -> Result {
         let pid = confirmed.pid
