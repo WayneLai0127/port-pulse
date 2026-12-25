@@ -45,20 +45,23 @@ final class StatusItemControllerTests: XCTestCase {
     }
 
     // The item changes size with the setting, which used to redraw the popover with the old value.
+    // That only happened in the first popover of a process, once it had settled and another setting had changed.
     func testCheckboxFollowsTheSettingWhileThePopoverIsOpen() async throws {
         await show(.idle)
         await openPopover()
-        for _ in 0..<300 where shown("showsPort") == nil { try await Task.sleep(for: .milliseconds(10)) }
-        guard shown("showsPort") == "1" else { return XCTFail("no checkbox: \(diagnosis)") }
-
-        // Only happens after another setting has changed.
+        try await Task.sleep(for: .seconds(1))
         settings.port = 38200
         settings.interval = 10
-        await waitUntil { self.shown("port") != nil && self.controller.button.title == "38200" }
-        await waitUntilStill("showsPort")
-        XCTAssertTrue(ScenarioDriver.clickControl("showsPort"))
+        await waitUntil { self.controller.button.title == "38200" }
+        try await Task.sleep(for: .seconds(1))
+        let ticked = try drawnBelowThePortField()
+
+        settings.showsPort = false
         await waitUntil { self.controller.button.title == "" }
-        await waitUntil { self.shown("showsPort") == "0" }
+        try await waitUntilDrawn { $0 != ticked }
+
+        settings.showsPort = true
+        try await waitUntilDrawn { $0 == ticked }
     }
 
     func testClosingThePopoverDropsARefusedPort() async throws {
@@ -88,37 +91,25 @@ final class StatusItemControllerTests: XCTestCase {
         }
     }
 
-    /// Waits until the control has stopped moving with the popover, so that a click hits it.
-    private func waitUntilStill(_ identifier: String) async {
-        var frames: [NSRect] = []
-        await waitUntil {
-            guard let frame = self.control(identifier)?.frame else { return false }
-            frames.append(frame)
-            return frames.count > 30 && Set(frames.suffix(30).map(NSStringFromRect)).count == 1
-        }
+    private func waitUntilDrawn(_ isExpected: (Data) -> Bool, line: UInt = #line) async throws {
+        for _ in 0..<50 where try !isExpected(drawnBelowThePortField()) { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertTrue(try isExpected(drawnBelowThePortField()), "the popover still shows the old value", line: line)
     }
 
-    private func control(_ identifier: String) -> (frame: NSRect, value: String)? {
-        ScenarioDriver.control(identifier, in: controller.popover.contentViewController?.view.window?.contentView)
+    /// The pixels of the open popover, without the port field and its blinking cursor.
+    /// Accessibility values would be simpler, but SwiftUI has none on a Mac where nothing uses accessibility, such as a CI runner.
+    private func drawnBelowThePortField() throws -> Data {
+        let view = try XCTUnwrap(controller.popover.contentViewController?.view)
+        let field = try XCTUnwrap(textField(in: view))
+        let top = view.convert(field.bounds, from: field).maxY + 8
+        let area = NSRect(x: 0, y: top, width: view.bounds.width, height: view.bounds.maxY - top)
+        let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: area))
+        view.cacheDisplay(in: area, to: bitmap)
+        return try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
     }
 
-    private var diagnosis: String {
-        let window = controller.popover.contentViewController?.view.window
-        func outline(_ element: Any, _ depth: Int = 0) -> String {
-            guard depth < 6, let object = element as? NSObject else { return "" }
-            let children = object.responds(to: Selector(("accessibilityChildren"))) ? object.value(forKey: "accessibilityChildren") as? [Any] ?? [] : []
-            return "\(type(of: object))[\(children.map { outline($0, depth + 1) }.joined(separator: ","))]"
-        }
-        return """
-        shown \(controller.popover.isShown), window \(String(describing: window?.frame)) visible \(String(describing: window?.isVisible)), \
-        item \(String(describing: controller.button.window?.frame)), active \(NSApp.isActive), screens \(NSScreen.screens.map(\.frame)), \
-        tree \(window?.contentView.map { outline($0) } ?? "none")
-        """
-    }
-
-    /// What the open popover draws, not what the settings say.
-    private func shown(_ identifier: String) -> String? {
-        control(identifier)?.value
+    private func textField(in view: NSView) -> NSTextField? {
+        (view as? NSTextField) ?? view.subviews.lazy.compactMap { self.textField(in: $0) }.first
     }
 
     func testEveryStatusHasItsOwnShape() {
