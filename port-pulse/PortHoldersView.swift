@@ -95,7 +95,7 @@ struct PortHoldersView: View {
     }
 
     private func uptime(of process: RunningProcess) -> some View {
-        let seconds = Uptime.seconds(since: process.startTime, now: monitor.listedAt)
+        let seconds = Uptime.seconds(since: process.startTime, now: monitor.listedAt ?? Date())
         let isPinned = settings.pinnedPorts.contains(settings.port)
         return UptimeText(seconds: seconds, isStale: Uptime.isStale(seconds, process: process, port: settings.port, isPinned: isPinned))
     }

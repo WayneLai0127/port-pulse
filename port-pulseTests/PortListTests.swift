@@ -124,9 +124,11 @@ final class PortListControllerTests: XCTestCase {
         monitor.check()
         await waitUntil { scans.all.count == 1 && !self.monitor.isChecking }
         XCTAssertNil(scans.all[0].listings)
+        XCTAssertNil(monitor.listedAt, "the menu must not claim that nothing else is listening yet")
 
         list.menuWillOpen()
         await waitUntil { self.monitor.listings.map(\.port) == [5173, 8080] }
+        XCTAssertNotNil(monitor.listedAt)
         list.menuDidClose()
         await waitUntil { !self.monitor.isChecking }
         let count = scans.all.count
@@ -143,7 +145,7 @@ final class PortListControllerTests: XCTestCase {
         await waitUntil { !self.monitor.isChecking }
         let listings = monitor.listings, reopened = Date()
         list.menuWillOpen()
-        await waitUntil { self.monitor.listedAt > reopened }
+        await waitUntil { self.monitor.listedAt ?? .distantPast > reopened }
         XCTAssertEqual(monitor.listings, listings)
     }
 
