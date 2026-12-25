@@ -111,6 +111,18 @@ final class PortListControllerTests: XCTestCase {
         XCTAssertNil(scans.all.last?.listings)
     }
 
+    // The menu can stay closed for hours, and its uptimes must not be from the last time it was open.
+    func testUptimesAreRenewedEachTimeTheMenuOpens() async {
+        list.menuWillOpen()
+        await waitUntil { !self.monitor.listings.isEmpty }
+        list.menuDidClose()
+        await waitUntil { !self.monitor.isChecking }
+        let listings = monitor.listings, reopened = Date()
+        list.menuWillOpen()
+        await waitUntil { self.monitor.listedAt > reopened }
+        XCTAssertEqual(monitor.listings, listings)
+    }
+
     func testWatchingAPortWinsOverWhatWasTyped() {
         portEntry.text = "80"
         list.watch(8080)

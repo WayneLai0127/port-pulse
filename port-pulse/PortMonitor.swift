@@ -9,6 +9,8 @@ final class PortMonitor: ObservableObject {
     @Published private(set) var holders: [PortHolder] = []
     /// The other ports in use, as of the last check with `listsAllPorts`.
     @Published private(set) var listings: [PortListing] = []
+    /// When that check finished. Uptimes are shown as of then, so they are right as soon as the menu opens.
+    @Published private(set) var listedAt = Date()
     /// Reading names and folders for every port takes longer, so it is only done while the menu is open.
     var listsAllPorts = false { didSet { if listsAllPorts, !oldValue { check() } } }
     /// Called with the result of every check, changed or not.
@@ -66,7 +68,10 @@ final class PortMonitor: ObservableObject {
     private func publish(_ scan: PortScan) {
         if scan.status != status { status = scan.status }
         if scan.holders != holders { holders = scan.holders }
-        if let listings = scan.listings, listings != self.listings { self.listings = listings }
+        if let listings = scan.listings {
+            if listings != self.listings { self.listings = listings }
+            listedAt = Date()
+        }
         onScan?(scan)
     }
 

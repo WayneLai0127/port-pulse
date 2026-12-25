@@ -18,31 +18,28 @@ struct PortListView: View {
         )
         VStack(alignment: .leading, spacing: 6) {
             Text("Other ports").font(.subheadline).foregroundStyle(.secondary)
-            // Uptimes grow while nothing else changes.
-            TimelineView(.periodic(from: .now, by: 30)) { context in
-                ScrollView {
-                    rows(sections, now: context.date)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-                }
-                .frame(height: min(contentHeight, Self.maximumHeight))
+            ScrollView {
+                rows(sections)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
+            .frame(height: min(contentHeight, Self.maximumHeight))
             Text("Your own processes only. Click a port to watch it.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func rows(_ sections: PortSections, now: Date) -> some View {
+    private func rows(_ sections: PortSections) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if sections == PortSections.empty { Text("Nothing else is listening.").font(.callout) }
-            ForEach(sections.pinned + sections.main) { row($0, now: now) }
-            group("From macOS and apps (\(sections.background.count))", id: "showBackground", sections.background, isOpen: $list.showsBackground, now: now)
-            group("\(sections.hidden.count) hidden", id: "showHidden", sections.hidden, isOpen: $list.showsHidden, now: now)
+            ForEach(sections.pinned + sections.main) { row($0) }
+            group("From macOS and apps (\(sections.background.count))", id: "showBackground", sections.background, isOpen: $list.showsBackground)
+            group("\(sections.hidden.count) hidden", id: "showHidden", sections.hidden, isOpen: $list.showsHidden)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
-    private func group(_ title: String, id: String, _ rows: [PortSections.Row], isOpen: Binding<Bool>, now: Date) -> some View {
+    private func group(_ title: String, id: String, _ rows: [PortSections.Row], isOpen: Binding<Bool>) -> some View {
         if !rows.isEmpty {
             Button { isOpen.wrappedValue.toggle() } label: {
                 Label(title, systemImage: isOpen.wrappedValue ? "chevron.down" : "chevron.right").font(.callout)
@@ -50,18 +47,18 @@ struct PortListView: View {
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
             .accessibilityIdentifier(id)
-            if isOpen.wrappedValue { ForEach(rows) { row($0, now: now) } }
+            if isOpen.wrappedValue { ForEach(rows) { row($0) } }
         }
     }
 
-    private func row(_ row: PortSections.Row, now: Date) -> some View {
+    private func row(_ row: PortSections.Row) -> some View {
         let isPinned = settings.pinnedPorts.contains(row.port), isHidden = settings.hiddenPorts.contains(row.port)
         return HStack(spacing: 6) {
             Button { list.watch(row.port) } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(verbatim: String(row.port)).monospacedDigit().fontWeight(.medium).frame(width: 46, alignment: .leading)
                     if let listing = row.listing {
-                        details(listing, isPinned: isPinned, now: now)
+                        details(listing, isPinned: isPinned)
                     } else {
                         Text(PortStatus.idle.text).foregroundStyle(.secondary)
                     }
@@ -86,9 +83,9 @@ struct PortListView: View {
         }
     }
 
-    private func details(_ listing: PortListing, isPinned: Bool, now: Date) -> some View {
+    private func details(_ listing: PortListing, isPinned: Bool) -> some View {
         let process = listing.process
-        let uptime = Uptime.seconds(since: listing.startTime, now: now)
+        let uptime = Uptime.seconds(since: listing.startTime, now: monitor.listedAt)
         return VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 Text(verbatim: process.name).lineLimit(1).truncationMode(.middle)
