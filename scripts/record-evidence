@@ -1,0 +1,26 @@
+#!/bin/bash
+# record-evidence <app> <seconds> <output directory> <scenario>
+#
+# Runs a Debug build with a scenario (see ScenarioDriver.swift) and records only that app's own windows.
+# Writes app.mp4, app.gif and scenario.log. Look at the frames before publishing them.
+# CROP="x,y,width,height" limits the recording to part of the main display, in points from the top left.
+# The terminal needs the Screen Recording permission. The GIF needs ffmpeg.
+set -euo pipefail
+[ $# = 4 ] || { sed -n '2,8p' "$0"; exit 2; }
+app=$1 seconds=$2 out=$3 scenario=$4
+here=$(cd "$(dirname "$0")" && pwd)
+mkdir -p "$out"
+recorder=$(mktemp -d)/recorder
+swiftc -parse-as-library "$here/recorder.swift" -o "$recorder"
+
+PORT_PULSE_SCENARIO="$scenario" "$app/Contents/MacOS/port-pulse" > "$out/scenario.log" 2> "$out/stderr.log" &
+pid=$!
+disown $pid
+trap 'kill $pid 2>/dev/null || true; rm -rf "$(dirname "$recorder")"' EXIT
+"$recorder" "$pid" "$seconds" "$out/app.mp4" "${CROP:-}"
+
+if grep 'SCENARIO FAILED' "$out/scenario.log"; then exit 1; fi
+if command -v ffmpeg >/dev/null; then
+  ffmpeg -v error -y -i "$out/app.mp4" -vf "fps=8,scale='min(900,iw)':-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse" "$out/app.gif"
+fi
+echo "recorded to $out"

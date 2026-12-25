@@ -30,4 +30,6 @@ jobs:
             exit 1
           fi
       - name: Build Release
-        run: xcodebuild build -project port-pulse.xcodeproj -scheme port-pulse -configuration Release -destination 'platform=macOS' CODE_SIGN_IDENTITY=-
+        run: xcodebuild build -project port-pulse.xcodeproj -scheme port-pulse -configuration Release -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGN_IDENTITY=-
+      - name: Check that Release has no recording code
+        run: scripts/check-release "$RUNNER_TEMP/dd/Build/Products/Release/port-pulse.app"

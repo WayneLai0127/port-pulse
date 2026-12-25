@@ -1,0 +1,12 @@
+#!/bin/bash
+# check-release <app>: fails if the app contains the DEBUG-only scenario driver.
+set -euo pipefail
+pattern='ScenarioDriver|ItemMirrorPanel|PORT_PULSE_SCENARIO'
+macos="$1/Contents/MacOS"
+[ -f "$macos/port-pulse" ] || { echo "no app at $1"; exit 2; }
+found=0
+for binary in "$macos"/*; do
+  if { nm -a "$binary" 2>/dev/null || true; strings -a "$binary"; } | grep -E "$pattern" | sort -u | head -5 | grep .; then found=1; fi
+done
+if [ $found = 1 ]; then echo "recording code found in $1"; exit 1; fi
+echo "no recording code in $1"
