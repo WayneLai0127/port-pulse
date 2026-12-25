@@ -30,7 +30,7 @@ struct PortListView: View {
 
     private func rows(_ sections: PortSections) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            if sections == PortSections.empty { Text("Nothing else is listening.").font(.callout) }
+            if sections == PortSections.empty { Text(monitor.listedAt == nil ? "Checking…" : "Nothing else is listening.").font(.callout) }
             ForEach(sections.pinned + sections.main) { row($0) }
             group("From macOS and apps (\(sections.background.count))", id: "showBackground", sections.background, isOpen: $list.showsBackground)
             group("\(sections.hidden.count) hidden", id: "showHidden", sections.hidden, isOpen: $list.showsHidden)
@@ -86,7 +86,7 @@ struct PortListView: View {
 
     private func details(_ listing: PortListing, isPinned: Bool) -> some View {
         let process = listing.process
-        let uptime = Uptime.seconds(since: listing.startTime, now: monitor.listedAt)
+        let uptime = Uptime.seconds(since: listing.startTime, now: monitor.listedAt ?? Date())
         return VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 Text(verbatim: process.name).lineLimit(1).truncationMode(.middle)
