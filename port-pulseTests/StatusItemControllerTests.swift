@@ -4,12 +4,14 @@ import XCTest
 @MainActor
 final class StatusItemControllerTests: XCTestCase {
     private let ports = Ports([])
+    private var settings: AppSettings!
     private var monitor: PortMonitor!
     private var controller: StatusItemController!
 
     override func setUp() async throws {
-        monitor = PortMonitor { [ports] in ports.value }
-        controller = StatusItemController(monitor: monitor)
+        settings = AppSettings(defaults: temporaryDefaults())
+        monitor = PortMonitor(settings: settings) { [ports] in ports.value }
+        controller = StatusItemController(settings: settings, monitor: monitor)
     }
 
     override func tearDown() async throws {
@@ -19,18 +21,81 @@ final class StatusItemControllerTests: XCTestCase {
 
     func testItemFollowsTheMonitor() async {
         XCTAssertEqual(controller.button.title, "3000")
-        XCTAssertEqual(controller.button.image?.accessibilityDescription, "UNKNOWN")
+        XCTAssertEqual(controller.button.toolTip, "Port 3000: Checking…")
 
-        monitor.setPort("8080")
+        settings.port = 8080
         await show(.running)
-        XCTAssertEqual(controller.button.title, "8080")
-        XCTAssertEqual(controller.button.image?.accessibilityDescription, "RUNNING")
+        await waitUntil { self.controller.button.title == "8080" }
+        XCTAssertEqual(controller.button.toolTip, "Port 8080: Running")
+        XCTAssertEqual(controller.button.accessibilityLabel(), "Port 8080: Running")
     }
 
-    func testStatusColors() {
-        XCTAssertEqual(StatusItemController.color(for: .unknown), .red)
-        XCTAssertEqual(StatusItemController.color(for: .idle), .gray)
-        XCTAssertEqual(StatusItemController.color(for: .running), .green)
+    func testHidingThePortKeepsItInTheDescription() async {
+        await show(.idle)
+        settings.showsPort = false
+        await waitUntil { self.controller.button.title == "" }
+        XCTAssertEqual(controller.button.imagePosition, .imageOnly)
+        XCTAssertEqual(controller.button.accessibilityLabel(), "Port 3000: Nothing is listening")
+
+        settings.showsPort = true
+        await waitUntil { self.controller.button.title == "3000" }
+    }
+
+    // The item changes size with the setting, which used to redraw the popover with the old value.
+    func testCheckboxFollowsTheSettingWhileThePopoverIsOpen() async throws {
+        await show(.idle)
+        await openPopover()
+        XCTAssertEqual(shown("showsPort"), "1")
+        try await Task.sleep(for: .milliseconds(500)) // the opening animation
+
+        // Only happens after another setting has changed.
+        settings.port = 38200
+        settings.interval = 10
+        await waitUntil { self.shown("port") != nil && self.controller.button.title == "38200" }
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertTrue(ScenarioDriver.clickControl("showsPort"))
+        await waitUntil { self.controller.button.title == "" }
+        await waitUntil { self.shown("showsPort") == "0" }
+    }
+
+    func testClosingThePopoverDropsARefusedPort() async throws {
+        await openPopover()
+        XCTAssertEqual(shown("port"), "3000")
+        controller.portEntry.text = "0"
+        controller.portEntry.commit()
+        XCTAssertTrue(controller.portEntry.isInvalid)
+
+        controller.popover.close()
+        await waitUntil { !self.controller.portEntry.isInvalid }
+        XCTAssertEqual(controller.portEntry.text, "3000")
+        XCTAssertEqual(settings.port, 3000)
+    }
+
+    func testClosingThePopoverKeepsAValidPort() async {
+        await openPopover()
+        XCTAssertEqual(shown("port"), "3000")
+        controller.portEntry.text = "8080"
+        controller.popover.close()
+        await waitUntil { self.settings.port == 8080 }
+    }
+
+    private func openPopover() async {
+        await waitUntil {
+            // A new item cannot show a popover until the menu bar has placed it.
+            if !self.controller.popover.isShown { self.controller.togglePopover() }
+            return self.shown("port") != nil
+        }
+    }
+
+    /// What the open popover draws, not what the settings say.
+    private func shown(_ identifier: String) -> String? {
+        ScenarioDriver.control(identifier, in: controller.popover.contentViewController?.view.window?.contentView)?.value
+    }
+
+    func testEveryStatusHasItsOwnShape() {
+        let shapes = [PortStatus.unknown, .idle, .running].map(\.symbolName)
+        XCTAssertEqual(Set(shapes).count, 3)
+        for shape in shapes { XCTAssertNotNil(NSImage(systemSymbolName: shape, accessibilityDescription: nil), shape) }
     }
 
     // Recordings show this render instead of the menu bar, so it must follow the real button.
@@ -55,13 +120,8 @@ final class StatusItemControllerTests: XCTestCase {
     }
 
     private func show(_ status: PortStatus) async {
-        ports.value = status == .running ? [monitor.port] : []
-        let shown = expectation(description: status.rawValue)
-        shown.assertForOverFulfill = false
-        let subscription = monitor.$status.sink { if $0 == status { shown.fulfill() } }
+        ports.value = status == .running ? [settings.port] : []
         monitor.check()
-        await fulfillment(of: [shown], timeout: 2)
-        subscription.cancel()
-        await Task.yield()
+        await waitUntil { self.monitor.status == status }
     }
 }

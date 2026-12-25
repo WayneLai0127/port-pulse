@@ -1,46 +1,66 @@
 import SwiftUI
 
 struct MenuContentView: View {
+    @ObservedObject var settings: AppSettings
     @ObservedObject var monitor: PortMonitor
-    @State private var port: String
-    @State private var interval: String
-    @State private var isPortValid = true
-    @State private var isIntervalValid = true
-
-    init(monitor: PortMonitor) {
-        self.monitor = monitor
-        _port = State(initialValue: String(monitor.port))
-        _interval = State(initialValue: monitor.interval.formatted(.number.grouping(.never)))
-    }
+    @ObservedObject var portEntry: PortEntry
+    @FocusState private var isEditingPort: Bool
 
     var body: some View {
-        Form {
-            Section {
-                TextField("", text: $port)
-                    .accessibilityIdentifier("port")
-                    .onChange(of: port) { isPortValid = monitor.setPort(port) }
-                hint("Enter a port from 1 to 65535.", isShown: !isPortValid)
-            } header: {
-                Text("target port:")
+        VStack(alignment: .leading, spacing: 12) {
+            status
+            Divider()
+            portField
+            Picker("Check every", selection: $settings.interval) {
+                ForEach(AppSettings.intervals, id: \.self) { seconds in
+                    Text(Duration.seconds(seconds).formatted(.units(width: .wide))).tag(seconds)
+                }
             }
-            Section {
-                TextField("", text: $interval)
-                    .accessibilityIdentifier("interval")
-                    .onChange(of: interval) { isIntervalValid = monitor.setInterval(interval) }
-                hint("Enter 1 to 3600 seconds.", isShown: !isIntervalValid)
-            } header: {
-                Text("check interval:")
-            }
+            .accessibilityIdentifier("interval")
+            Toggle("Show port in menu bar", isOn: $settings.showsPort)
+                .accessibilityIdentifier("showsPort")
+            Divider()
+            Button("Quit Port Pulse") { NSApp.terminate(nil) }
+                .accessibilityIdentifier("quit")
         }
-        .frame(width: 228)
         .padding()
+        .frame(width: 280)
     }
 
-    private func hint(_ text: String, isShown: Bool) -> some View {
-        Text(text)
-            .font(.caption)
-            .foregroundStyle(.red)
-            .opacity(isShown ? 1 : 0)
-            .accessibilityHidden(!isShown)
+    private var status: some View {
+        HStack(spacing: 10) {
+            if let status = monitor.status {
+                Image(systemName: status.symbolName)
+                    .foregroundStyle(Color(nsColor: status.color))
+                    .imageScale(.large)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "Port \(settings.port)").font(.headline).monospacedDigit()
+                Text(monitor.status?.text ?? "Checking…").foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var portField: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent("Port") {
+                TextField("Port", text: $portEntry.text)
+                    .labelsHidden()
+                    .monospacedDigit()
+                    .frame(width: 80)
+                    .focused($isEditingPort)
+                    .onSubmit(portEntry.commit)
+                    .onChange(of: isEditingPort) { if !isEditingPort { portEntry.commit() } }
+                    .accessibilityIdentifier("port")
+            }
+            if portEntry.isInvalid {
+                Text(verbatim: "Enter a port from 1 to 65535. Still checking \(settings.port).")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }

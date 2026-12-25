@@ -6,31 +6,32 @@ import SwiftUI
 @MainActor
 final class StatusItemController: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let popover = NSPopover()
+    let popover = NSPopover()
+    let portEntry: PortEntry
     private var subscription: AnyCancellable?
 
     var button: NSStatusBarButton { statusItem.button! }
-    var isPopoverShown: Bool { popover.isShown }
 
-    init(monitor: PortMonitor) {
+    init(settings: AppSettings, monitor: PortMonitor) {
+        portEntry = PortEntry(settings: settings)
         super.init()
 
-        let content = NSHostingController(rootView: MenuContentView(monitor: monitor))
+        let content = NSHostingController(rootView: MenuContentView(settings: settings, monitor: monitor, portEntry: portEntry))
         // Without this the popover is placed before SwiftUI knows its size, and opens far below the menu bar.
         content.sizingOptions = .preferredContentSize
         popover.contentViewController = content
         popover.behavior = .transient
+        popover.delegate = self
 
-        button.imagePosition = .imageLeading
+        button.font = .monospacedDigitSystemFont(ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
         button.target = self
         button.action = #selector(togglePopover)
 
-        subscription = monitor.$status
-            .combineLatest(monitor.$port)
-            .sink { [weak self] status, port in
-                self?.button.image = Self.icon(for: status)
-                self?.button.title = String(port)
-            }
+        update(status: monitor.status, port: settings.port, showsPort: settings.showsPort)
+        subscription = Publishers.CombineLatest3(monitor.$status, settings.$port, settings.$showsPort)
+            // Published values arrive before they are set. Resizing the item then would redraw the popover with old ones.
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.update(status: $0, port: $1, showsPort: $2) }
     }
 
     func remove() {
@@ -38,27 +39,37 @@ final class StatusItemController: NSObject {
         NSStatusBar.system.removeStatusItem(statusItem)
     }
 
-    @objc private func togglePopover() {
+    private func update(status: PortStatus?, port: UInt16, showsPort: Bool) {
+        let description = "Port \(port): \(status?.text ?? "Checking…")"
+        button.image = Self.icon(for: status, description: description)
+        button.title = showsPort ? String(port) : ""
+        button.imagePosition = showsPort ? .imageLeading : .imageOnly
+        button.toolTip = description
+        button.setAccessibilityLabel(description)
+    }
+
+    @objc func togglePopover() {
         if popover.isShown {
             popover.close()
         } else {
+            // The port field only takes typing in the active app's key window.
             NSApp.activate()
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
         }
     }
 
-    static func color(for status: PortStatus) -> NSColor {
-        switch status {
-        case .unknown: .red
-        case .idle: .gray
-        case .running: .green
-        }
-    }
-
-    private static func icon(for status: PortStatus) -> NSImage? {
-        let configuration = NSImage.SymbolConfiguration(pointSize: 12, weight: .light)
-            .applying(.init(paletteColors: [color(for: status)]))
-        return NSImage(systemSymbolName: "circle.fill", accessibilityDescription: status.rawValue)?
+    private static func icon(for status: PortStatus?, description: String) -> NSImage? {
+        let configuration = NSImage.SymbolConfiguration(pointSize: 12, weight: .medium)
+            .applying(.init(paletteColors: [status?.color ?? .systemGray]))
+        return NSImage(systemSymbolName: status?.symbolName ?? "circle.dotted", accessibilityDescription: description)?
             .withSymbolConfiguration(configuration)
+    }
+}
+
+// SwiftUI does not call `onDisappear` when the popover closes.
+extension StatusItemController: NSPopoverDelegate {
+    func popoverDidClose(_ notification: Notification) {
+        portEntry.finish()
     }
 }
