@@ -24,29 +24,33 @@ final class PortMonitorTests: XCTestCase {
 
     // The menu bar icon used to flicker because every check reported IDLE before RUNNING.
     func testRepeatedChecksDoNotTouchAnUnchangedStatus() async {
-        let monitor = PortMonitor { [3000] }
+        let ports = Ports([3000])
+        let monitor = PortMonitor { ports.value }
         await check(monitor, becomes: .running)
 
         var published: [PortStatus] = []
         let subscription = monitor.$status.dropFirst().sink { published.append($0) }
-        for _ in 0..<5 {
+        for scans in 2...6 {
             monitor.check()
-            try? await Task.sleep(for: .milliseconds(30))
+            await waitUntil { ports.reads >= scans && !monitor.isChecking }
         }
         subscription.cancel()
         XCTAssertEqual(published, [])
     }
 
-    func testStartChecksAtOnceAndStopEndsIt() async {
-        let monitor = PortMonitor { [3000] }
-        let running = expectation(description: "running")
-        let subscription = monitor.$status.sink { if $0 == .running { running.fulfill() } }
+    func testKeepsCheckingUntilStopped() async {
+        let ports = Ports([3000])
+        let monitor = PortMonitor { ports.value }
+        XCTAssertTrue(monitor.setInterval("1"))
         monitor.start()
-        XCTAssertTrue(monitor.isMonitoring)
-        await fulfillment(of: [running], timeout: 2)
+        await waitUntil { ports.reads >= 3 } // one at once, then the timer
         monitor.stop()
         XCTAssertFalse(monitor.isMonitoring)
-        subscription.cancel()
+
+        await waitUntil { !monitor.isChecking }
+        let reads = ports.reads
+        try? await Task.sleep(for: .seconds(1.5))
+        XCTAssertEqual(ports.reads, reads)
     }
 
     func testChangingThePortChecksItAtOnce() async {
@@ -79,6 +83,11 @@ final class PortMonitorTests: XCTestCase {
         XCTAssertEqual(monitor.interval, 1.5)
     }
 
+    private func waitUntil(_ condition: () -> Bool, line: UInt = #line) async {
+        for _ in 0..<1000 where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(condition(), "timed out", line: line)
+    }
+
     private func check(_ monitor: PortMonitor, becomes status: PortStatus) async {
         let reached = expectation(description: status.rawValue)
         reached.assertForOverFulfill = false
@@ -91,13 +100,15 @@ final class PortMonitorTests: XCTestCase {
     }
 }
 
-/// What the fake scan returns, readable from its background thread.
+/// What the fake scan returns, readable from its background thread. Counts how often it was read.
 final class Ports: @unchecked Sendable {
     private let lock = NSLock()
     private var ports: Set<UInt16>?
+    private var count = 0
     init(_ ports: Set<UInt16>?) { self.ports = ports }
     var value: Set<UInt16>? {
-        get { lock.withLock { ports } }
+        get { lock.withLock { count += 1; return ports } }
         set { lock.withLock { ports = newValue } }
     }
+    var reads: Int { lock.withLock { count } }
 }

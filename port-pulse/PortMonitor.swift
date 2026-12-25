@@ -17,7 +17,7 @@ final class PortMonitor: ObservableObject {
 
     private let scan: @Sendable () -> Set<UInt16>?
     private var timer: Timer?
-    private var isChecking = false
+    private(set) var isChecking = false
 
     init(scan: @escaping @Sendable () -> Set<UInt16>? = { ListenerScanner.listeningPorts() }) {
         self.scan = scan

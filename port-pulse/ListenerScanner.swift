@@ -12,26 +12,15 @@ enum ListenerScanner {
     }
 
     private static func ownProcesses() -> [pid_t]? {
-        let size = MemoryLayout<pid_t>.stride
-        let needed = proc_listpids(UInt32(PROC_UID_ONLY), getuid(), nil, 0)
-        guard needed > 0 else { return nil }
-        // Leave room for processes that start between the two calls.
-        var pids = [pid_t](repeating: 0, count: Int(needed) / size + 64)
-        let used = proc_listpids(UInt32(PROC_UID_ONLY), getuid(), &pids, Int32(pids.count * size))
-        guard used > 0 else { return nil }
-        return pids.prefix(Int(used) / size).filter { $0 > 0 }
+        readList(of: pid_t()) { proc_listpids(UInt32(PROC_UID_ONLY), getuid(), $0, $1) }?.filter { $0 > 0 }
     }
 
     private static func listeningPorts(of pid: pid_t) -> Set<UInt16> {
-        let size = MemoryLayout<proc_fdinfo>.stride
-        let needed = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
-        guard needed > 0 else { return [] } // it has exited, or may not be inspected
-        var descriptors = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(needed) / size + 16)
-        let used = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &descriptors, Int32(descriptors.count * size))
-        guard used > 0 else { return [] }
+        // Nil here means the process has exited or may not be inspected.
+        let descriptors = readList(of: proc_fdinfo()) { proc_pidinfo(pid, PROC_PIDLISTFDS, 0, $0, $1) } ?? []
 
         var ports: Set<UInt16> = []
-        for descriptor in descriptors.prefix(Int(used) / size) where descriptor.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) {
+        for descriptor in descriptors where descriptor.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) {
             var info = socket_fdinfo()
             let infoSize = Int32(MemoryLayout<socket_fdinfo>.size)
             guard proc_pidfdinfo(pid, descriptor.proc_fd, PROC_PIDFDSOCKETINFO, &info, infoSize) == infoSize,
@@ -41,5 +30,23 @@ enum ListenerScanner {
             ports.insert(UInt16(bigEndian: networkOrder))
         }
         return ports
+    }
+
+    /// Reads a list whose length can change between asking for its size and reading it.
+    /// A full buffer may have cut the list short, so that is read again with more room.
+    private static func readList<Element>(
+        of empty: Element, _ read: (UnsafeMutableRawPointer?, Int32) -> Int32
+    ) -> [Element]? {
+        let stride = MemoryLayout<Element>.stride
+        var count = Int(read(nil, 0)) / stride
+        guard count > 0 else { return nil }
+        while true {
+            count += 32
+            var list = [Element](repeating: empty, count: count)
+            let used = list.withUnsafeMutableBytes { Int(read($0.baseAddress, Int32($0.count))) }
+            guard used > 0 else { return nil }
+            if used < count * stride { return Array(list.prefix(used / stride)) }
+            count *= 2
+        }
     }
 }
