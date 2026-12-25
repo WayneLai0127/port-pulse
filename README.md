@@ -1,108 +1,66 @@
+<img src="port-pulse/Assets.xcassets/AppIcon.appiconset/icon-128@2x.png" width="96" alt="">
+
 # Port Pulse
 
-Port Pulse is a mac menu bar app built using SwiftUI that monitors the status of a specified network port.
+A macOS menu bar app that shows whether something is listening on a port, what it is, and how long it has been running.
 
-![menu-bar](assets/demo-menu-bar.png)
+Local servers are easy to start and easy to forget, and a forgotten one keeps draining the battery. Port Pulse shows them, and stops the ones you no longer need.
 
-![menu-bar-window](assets/demo-menu-window.png)
+<img src="assets/menu.png" width="320" alt="The Port Pulse menu: port 38200 is running, with its process and a Stop button, and a list of other ports in use">
 
-## Table of Contents
+## What it does
 
-- [Port Pulse](#port-pulse)
-  - [Table of Contents](#table-of-contents)
-  - [Project Motivation](#project-motivation)
-    - [The Battery Drainage Dilemma](#the-battery-drainage-dilemma)
-    - [A Simple Solution for a Common Problem](#a-simple-solution-for-a-common-problem)
-    - [Key Features](#key-features)
-    - [Contribute to Efficiency](#contribute-to-efficiency)
-  - [Features](#features)
-  - [Requirements](#requirements)
-  - [Getting Started](#getting-started)
-  - [Usage](#usage)
-    - [Check Port Status](#check-port-status)
-    - [Start Monitoring](#start-monitoring)
-    - [Stop Monitoring](#stop-monitoring)
-    - [Adjust Target Port](#adjust-target-port)
-    - [Adjust Monitoring Interval](#adjust-monitoring-interval)
-  - [Contributing](#contributing)
-  - [License](#license)
+- **Watches one port.** The menu bar item shows at a glance whether something listens on it, nothing does, or it could not be checked.
+- **Shows who uses it:** the process, its folder, and how long it has been up.
+- **Stops it.** Port Pulse asks first, and lets the process shut down cleanly. If it does not stop, you can force it. It refuses to stop parts of macOS, SSH tunnels, and ports published by a container.
+- **Lists the other ports in use.** A server that has been up for 8 hours is marked in orange. Click a port to watch it, pin the ones you care about, and hide the ones you don't.
+- **Opens at login,** if you want it to.
 
-## Project Motivation
+Port Pulse asks macOS who is listening. It never connects to your servers, and it makes no network connections of its own.
 
-In the dynamic world of web development, it's not uncommon to find ourselves constantly spinning up local servers for testing and development. While this practice is essential for creating and refining our applications, it often comes with a common pitfall – the inadvertent neglect of shutting down these local servers.
+## Install
 
-### The Battery Drainage Dilemma
+Port Pulse needs macOS 14 or later, on Apple silicon or Intel.
 
-For developers who work on-the-go or rely on laptops, the oversight of leaving local servers running can lead to an unexpected drain on precious battery life. Unintentionally consuming system resources and power, these lingering processes can have a significant impact on the overall efficiency and longevity of our devices.
+1. Download the zip from the [latest release](https://github.com/WayneLai0127/port-pulse/releases), unpack it, and move the app to Applications. If there is no release yet, [build it yourself](#build-it-yourself).
+2. Open it. macOS refuses the first time, because the app is not notarized by Apple, which needs a paid developer account.
+   - On macOS 15 or later, go to **System Settings › Privacy & Security**, scroll down, and click **Open Anyway**.
+   - On macOS 14, right-click the app, choose **Open**, and click **Open** again.
 
-### A Simple Solution for a Common Problem
+To check the download, compare the output of `shasum -a 256` with the `.sha256` file next to it.
 
-Our project aims to address this common issue by providing a straightforward and user-friendly tool. By offering an intuitive interface to manage and monitor local servers, developers can ensure that resources are utilized judiciously, preventing unnecessary battery drainage.
+## Good to know
 
-### Key Features
+- It only sees your own processes. A port used by root or another user looks free.
+- It looks at TCP ports only.
+- It does not run in the App Sandbox, because an app in the sandbox can neither see nor stop other processes.
 
-- **Port Status Monitoring:** Easily check the status of specified ports.
-- **Continuous Monitoring:** Initiate and stop continuous monitoring of ports.
-- **User-Defined Port:** Adjust the target port effortlessly.
-- **Monitoring Interval Control:** Fine-tune the monitoring interval based on your preferences.
+## Build it yourself
 
-### Contribute to Efficiency
-
-This project is not just a tool; it's a mindset. By adopting this application into your workflow, you contribute to a more efficient and sustainable development environment. Say goodbye to the unintentional drain on your laptop's battery, and hello to a more mindful and resource-conscious development practice.
-
-**Join us on this journey to make web development not only powerful but also environmentally friendly!**
-
-## Features
-
-- **Real-time Monitoring:** Constantly checks the status of the specified port.
-- **User Interaction:** Easily check and manage the port status through the macOS menu bar or the application window.
-- **Customizable:** Adjust the target port and monitoring interval to suit your needs.
-
-## Requirements
-
-- macOS 10.15 or later
-
-## Getting Started
-
-1. Clone the repository:
+You need Xcode 26 or later.
 
 ```bash
-git clone https://github.com/your-username/port-pulse.git
+git clone https://github.com/WayneLai0127/port-pulse.git
 cd port-pulse
+open port-pulse.xcodeproj
 ```
 
-1. Open the project in Xcode.
+Then press Run. "Open at login" is switched off in Debug builds.
 
-2. Build and run the project.
-
-3. Use the application to check and monitor the status of the specified network port.
-
-## Usage
-
-### Check Port Status
-
-- Click the "Check Port" button in the application window to manually check the status of the specified port.
-
-### Start Monitoring
-
-- Click the "Start Monitoring" button to initiate continuous monitoring of the port.
-
-### Stop Monitoring
-
-- Click the "Stop Monitoring" button to halt continuous monitoring.
-
-### Adjust Target Port
-
-- Use the "target port" section in the application window to input the desired port.
-
-### Adjust Monitoring Interval
-
-- Use the "check interval" section in the application window to adjust the monitoring interval.
+| Script | What it does |
+| --- | --- |
+| `scripts/test` | Runs all tests. |
+| `scripts/build-release 1.2.3 out` | Builds, checks and zips a release for both kinds of Mac. |
+| `scripts/smoke-test out/Port-Pulse-1.2.3.zip` | Unpacks that zip and checks that the app starts. |
+| `scripts/record-evidence` | Plays a scenario in a Debug build and records only the app's own windows. |
+| `scripts/make-icon.swift` | Draws the app icon. |
 
 ## Contributing
 
-If you have suggestions, improvements, or find issues, feel free to open an issue or create a pull request.
+Issues and pull requests are welcome. A pull request that changes what the app does should include a recording made with `scripts/record-evidence`.
+
+To release, push a tag like `v1.2.3`. GitHub builds it and prepares a draft release to publish by hand.
 
 ## License
 
-This project is licensed under the MIT License.
+[MIT](LICENSE)

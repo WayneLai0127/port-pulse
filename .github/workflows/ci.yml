@@ -8,21 +8,34 @@ on:
 permissions:
   contents: read
 
+# macOS runners are scarce, so a pull request only waits for its newest commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the workflows
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 -color
+      - name: Check the scripts
+        run: shellcheck scripts/build-release scripts/check-release scripts/record-evidence scripts/smoke-test scripts/test
   test:
     runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Test
-        run: |
-          set -o pipefail
-          xcodebuild test -project port-pulse.xcodeproj -scheme port-pulse -destination 'platform=macOS' CODE_SIGN_IDENTITY=- | tee "$RUNNER_TEMP/test.log"
-          if grep -E "Test Case .* skipped" "$RUNNER_TEMP/test.log"; then
-            echo "::error::A test was skipped"
-            exit 1
-          fi
+        run: scripts/test
+      # The same steps as a release, so that a release does not fail on something a pull request broke.
       - name: Build Release
-        run: xcodebuild build -project port-pulse.xcodeproj -scheme port-pulse -configuration Release -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGN_IDENTITY=-
-      - name: Check that Release has no recording code
-        run: scripts/check-release "$RUNNER_TEMP/dd/Build/Products/Release/port-pulse.app"
+        run: scripts/build-release 0.0.0 "$RUNNER_TEMP/release"
+      - name: Start the release build
+        run: scripts/smoke-test "$RUNNER_TEMP/release/Port-Pulse-0.0.0.zip"

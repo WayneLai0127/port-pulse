@@ -1,0 +1,53 @@
+name: Release
+
+# Pushing a tag like v1.2.3 builds that version and prepares a draft release, which a person then publishes.
+# Started by hand, it builds version 0.0.0 for a look at the result and releases nothing.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test
+        run: scripts/test
+      - name: Build
+        run: |
+          version=0.0.0
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; fi
+          scripts/build-release "$version" release
+          scripts/smoke-test "release/Port-Pulse-$version.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  draft:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The only job that can change anything. It runs no code from the repository.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum --check ./*.sha256
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Port Pulse ${GITHUB_REF_NAME#v}" --generate-notes ./*.zip ./*.sha256

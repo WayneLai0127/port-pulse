@@ -1,0 +1,24 @@
+#!/bin/bash
+# smoke-test <zip>: unpacks a release into a new folder and checks that the app starts and keeps running.
+set -euo pipefail
+[ $# = 1 ] || { sed -n '2p' "$0"; exit 2; }
+work=$(mktemp -d)
+pid=
+cleanup() {
+  [ -z "$pid" ] || kill "$pid" 2>/dev/null || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+ditto -x -k "$1" "$work"
+app="$work/port-pulse.app"
+codesign --verify --strict --deep "$app"
+"$app/Contents/MacOS/port-pulse" > "$work/log" 2>&1 &
+pid=$!
+sleep 5
+if ! kill -0 "$pid" 2>/dev/null; then
+  echo "the app stopped by itself:"
+  cat "$work/log"
+  exit 1
+fi
+echo "version $(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist") started and kept running for 5 s"
