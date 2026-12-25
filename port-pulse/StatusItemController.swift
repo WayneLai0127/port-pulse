@@ -25,8 +25,8 @@ final class StatusItemController: NSObject {
         button.target = self
         button.action = #selector(togglePopover)
 
-        subscription = monitor.$portStatusCode
-            .combineLatest(monitor.$portNum)
+        subscription = monitor.$status
+            .combineLatest(monitor.$port)
             .sink { [weak self] status, port in
                 self?.button.image = Self.icon(for: status)
                 self?.button.title = String(port)
@@ -47,15 +47,18 @@ final class StatusItemController: NSObject {
         }
     }
 
-    static func color(for status: String) -> NSColor {
-        let colors: [String: NSColor] = ["UNKNOWN": .red, "IDLE": .gray, "RUNNING": .green]
-        return colors[status] ?? .red
+    static func color(for status: PortStatus) -> NSColor {
+        switch status {
+        case .unknown: .red
+        case .idle: .gray
+        case .running: .green
+        }
     }
 
-    private static func icon(for status: String) -> NSImage? {
+    private static func icon(for status: PortStatus) -> NSImage? {
         let configuration = NSImage.SymbolConfiguration(pointSize: 12, weight: .light)
             .applying(.init(paletteColors: [color(for: status)]))
-        return NSImage(systemSymbolName: "circle.fill", accessibilityDescription: status)?
+        return NSImage(systemSymbolName: "circle.fill", accessibilityDescription: status.rawValue)?
             .withSymbolConfiguration(configuration)
     }
 }
