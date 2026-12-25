@@ -37,6 +37,15 @@ final class AppSettingsTests: XCTestCase {
         }
     }
 
+    func testAcceptsValuesStoredAsText() {
+        let defaults = temporaryDefaults()
+        defaults.set("8080", forKey: "port")
+        defaults.set("10", forKey: "interval")
+        let settings = AppSettings(defaults: defaults)
+        XCTAssertEqual(settings.port, 8080)
+        XCTAssertEqual(settings.interval, 10)
+    }
+
     func testReadsPortsFromText() {
         XCTAssertEqual(AppSettings.port(from: "1"), 1)
         XCTAssertEqual(AppSettings.port(from: " 8080\n"), 8080)

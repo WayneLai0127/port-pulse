@@ -42,17 +42,16 @@ final class StatusItemControllerTests: XCTestCase {
     }
 
     // The item changes size with the setting, which used to redraw the popover with the old value.
-    func testCheckboxFollowsTheSettingWhileThePopoverIsOpen() async throws {
+    func testCheckboxFollowsTheSettingWhileThePopoverIsOpen() async {
         await show(.idle)
         await openPopover()
         XCTAssertEqual(shown("showsPort"), "1")
-        try await Task.sleep(for: .milliseconds(500)) // the opening animation
 
         // Only happens after another setting has changed.
         settings.port = 38200
         settings.interval = 10
         await waitUntil { self.shown("port") != nil && self.controller.button.title == "38200" }
-        try await Task.sleep(for: .milliseconds(500))
+        await waitUntilStill("showsPort")
         XCTAssertTrue(ScenarioDriver.clickControl("showsPort"))
         await waitUntil { self.controller.button.title == "" }
         await waitUntil { self.shown("showsPort") == "0" }
@@ -87,9 +86,23 @@ final class StatusItemControllerTests: XCTestCase {
         }
     }
 
+    /// Waits until the control has stopped moving with the popover, so that a click hits it.
+    private func waitUntilStill(_ identifier: String) async {
+        var frames: [NSRect] = []
+        await waitUntil {
+            guard let frame = self.control(identifier)?.frame else { return false }
+            frames.append(frame)
+            return frames.count > 30 && Set(frames.suffix(30).map(NSStringFromRect)).count == 1
+        }
+    }
+
+    private func control(_ identifier: String) -> (frame: NSRect, value: String)? {
+        ScenarioDriver.control(identifier, in: controller.popover.contentViewController?.view.window?.contentView)
+    }
+
     /// What the open popover draws, not what the settings say.
     private func shown(_ identifier: String) -> String? {
-        ScenarioDriver.control(identifier, in: controller.popover.contentViewController?.view.window?.contentView)?.value
+        control(identifier)?.value
     }
 
     func testEveryStatusHasItsOwnShape() {

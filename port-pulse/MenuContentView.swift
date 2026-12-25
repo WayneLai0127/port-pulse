@@ -43,6 +43,8 @@ struct MenuContentView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var portHint: String { "Enter a port from 1 to 65535. Still checking \(settings.port)." }
+
     private var portField: some View {
         VStack(alignment: .leading, spacing: 4) {
             LabeledContent("Port") {
@@ -54,9 +56,12 @@ struct MenuContentView: View {
                     .onSubmit(portEntry.commit)
                     .onChange(of: isEditingPort) { if !isEditingPort { portEntry.commit() } }
                     .accessibilityIdentifier("port")
+                    .onChange(of: portEntry.isInvalid) {
+                        if portEntry.isInvalid { AccessibilityNotification.Announcement(portHint).post() }
+                    }
             }
             if portEntry.isInvalid {
-                Text(verbatim: "Enter a port from 1 to 65535. Still checking \(settings.port).")
+                Text(verbatim: portHint)
                     .font(.caption)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)

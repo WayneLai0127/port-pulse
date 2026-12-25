@@ -22,8 +22,9 @@ final class AppSettings: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        // Read as text, so that values written with `defaults write` count too.
         port = defaults.string(forKey: Key.port).flatMap(Self.port(from:)) ?? Self.defaultPort
-        let interval = defaults.object(forKey: Key.interval) as? Int
+        let interval = defaults.string(forKey: Key.interval).flatMap { Int($0) }
         self.interval = interval.flatMap { Self.intervals.contains($0) ? $0 : nil } ?? Self.defaultInterval
         showsPort = defaults.object(forKey: Key.showsPort) as? Bool ?? true
     }

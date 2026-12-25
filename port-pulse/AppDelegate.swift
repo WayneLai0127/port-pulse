@@ -18,6 +18,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }
 
+    // Quitting does not close the popover first, so a port still being typed is kept here.
+    func applicationWillTerminate(_ notification: Notification) {
+        statusItemController?.portEntry.finish()
+    }
+
     private var defaults: UserDefaults {
         #if DEBUG
         // Recordings use their own settings, never the user's.
