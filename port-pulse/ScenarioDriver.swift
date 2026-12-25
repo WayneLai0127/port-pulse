@@ -18,6 +18,16 @@ final class ScenarioDriver {
     private let mirror: ItemMirrorPanel
     private var lastItem = ""
 
+    nonisolated static let isRunning = ProcessInfo.processInfo.environment["PORT_PULSE_SCENARIO"] != nil
+    /// Only this process's descendants are visible during a scenario.
+    nonisolated static let demoRoot = ProcessInfo.processInfo.environment["PORT_PULSE_DEMO_ROOT"].flatMap { pid_t($0) }
+
+    nonisolated static func logSignal(_ signal: Int32, to pid: pid_t) {
+        guard isRunning else { return }
+        print("SIGNAL \(signal) to pid \(pid)")
+        fflush(stdout)
+    }
+
     init?(button: NSStatusBarButton) {
         guard let script = ProcessInfo.processInfo.environment["PORT_PULSE_SCENARIO"] else { return nil }
         self.button = button
@@ -174,7 +184,7 @@ final class ScenarioDriver {
 
     private func log(_ command: String) {
         let time = Date().formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits))
-        let controls = ["port", "interval", "showsPort"].compactMap { id in
+        let controls = ["port", "interval", "showsPort", "stopMessage"].compactMap { id in
             NSApp.windows.lazy.filter(\.isVisible).compactMap { Self.control(id, in: $0.contentView) }.first.map { "\(id)=\($0.value)" }
         }
         print("\(time) \(command) | item: \(item) | menu: \(controls.isEmpty ? "closed" : controls.joined(separator: " "))")

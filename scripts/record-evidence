@@ -4,13 +4,14 @@
 # Runs a Debug build with a scenario (see ScenarioDriver.swift) and records only that app's own windows.
 # Writes app.mp4, app.gif and scenario.log. The scenario must end with "quit" or "click quit" before the recording does.
 # SERVE=<port> runs a demo server on 127.0.0.1 meanwhile, and logs who listens on that port before, during and after.
-# BUSY=1 makes that a server that listens but never accepts.
+# BUSY=1 makes that a server that listens but never accepts. KIND=<kind> picks another one, see demo-server.py.
+# A second server on the next port, in the same process group, must survive whatever the scenario does.
 # REVISION=<commit> names the build in the log, when it is not the one checked out here.
 # DEFAULTS=<suite> keeps the app's settings in that suite for a second launch. Otherwise they are thrown away.
 # CROP=<x,y,width,height> limits the recording to part of the main display, in points from the top left.
 # Look at the frames before publishing them. Needs the Screen Recording permission, and ffmpeg for the GIF.
 set -euo pipefail
-[ $# = 4 ] || { sed -n '2,12p' "$0"; exit 2; }
+[ $# = 4 ] || { sed -n '2,13p' "$0"; exit 2; }
 app=$1 seconds=$2 out=$3 scenario=$4 port=${SERVE:-}
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
@@ -27,27 +28,38 @@ mkdir -p "$out" "$work/www"
 log="$out/scenario.log"
 listeners() {
   [ -n "$port" ] || return 0
-  echo "$1, lsof -nP -iTCP:$port -sTCP:LISTEN:"
-  { lsof -nP -iTCP:"$port" -sTCP:LISTEN || true; } | awk 'NR > 1 { print "  " $1, $2, $5, $9, $10; found = 1 } END { if (!found) print "  nothing" }'
+  echo "$1, listeners on $port and $((port + 1)):"
+  { lsof -nP -iTCP:"$port" -iTCP:"$((port + 1))" -sTCP:LISTEN || true; } | awk 'NR > 1 { print "  " $1, $2, $5, $9, $10; found = 1 } END { if (!found) print "  nothing" }'
 }
 
 swiftc -parse-as-library "$here/recorder.swift" -o "$work/recorder"
 echo "Debug build of ${REVISION:-$(git -C "$here" describe --always --dirty)}" > "$log"
 listeners "before" >> "$log"
 if [ -n "$port" ]; then
-  if lsof -nP -t -iTCP:"$port" -sTCP:LISTEN >/dev/null; then echo "port $port is already in use"; exit 1; fi
-  if [ -n "${BUSY:-}" ]; then
-    python3 -I "$here/busy-server.py" "$port" >/dev/null 2>&1 &
+  if lsof -nP -t -iTCP:"$port" -iTCP:"$((port + 1))" -sTCP:LISTEN >/dev/null; then echo "port $port or the next one is in use"; exit 1; fi
+  # The menu shows this folder, so it must not be one inside the home folder.
+  demo=/private/tmp/port-pulse-demo/my-app
+  mkdir -p "$demo"
+  cd "$demo"
+  kind=${KIND:-plain}
+  [ -z "${BUSY:-}" ] || kind=busy
+  program=$(command -v python3)
+  if [ "$kind" = container ]; then
+    clang -o "$work/limactl" "$here/demo-container.c"
+    "$work/limactl" "$port" >/dev/null 2>&1 &
   else
-    python3 -I -m http.server "$port" --bind 127.0.0.1 --directory "$work/www" >/dev/null 2>&1 &
+    "$program" -I "$here/demo-server.py" "$port" "$kind" 2>/dev/null >> "$log" &
   fi
   server=$!; pids+=("$server"); disown "$server"
+  "$program" -I "$here/demo-server.py" "$((port + 1))" plain >/dev/null 2>&1 &
+  bystander=$!; pids+=("$bystander"); disown "$bystander"
+  cd - >/dev/null
   sleep 1
-  echo "demo server started, pid $server" >> "$log"
+  echo "demo server ($kind) started, pid $server; bystander on $((port + 1)), pid $bystander; process group $(ps -o pgid= -p "$server" | tr -d ' ') and $(ps -o pgid= -p "$bystander" | tr -d ' ')" >> "$log"
   listeners "during" >> "$log"
 fi
 
-PORT_PULSE_SCENARIO="$scenario" PORT_PULSE_DEFAULTS="$suite" "$app/Contents/MacOS/port-pulse" >> "$log" 2> "$work/stderr.log" &
+PORT_PULSE_SCENARIO="$scenario" PORT_PULSE_DEFAULTS="$suite" PORT_PULSE_DEMO_ROOT=$$ "$app/Contents/MacOS/port-pulse" >> "$log" 2> "$work/stderr.log" &
 pid=$!; pids+=("$pid"); disown "$pid"
 "$work/recorder" "$pid" "$seconds" "$out/app.mp4" "${CROP:-}"
 
@@ -57,8 +69,8 @@ if kill -0 "$pid" 2>/dev/null; then echo "the app is still running after quit"; 
 echo "app exited, pid $pid" >> "$log"
 if [ -n "$port" ]; then
   listeners "still during" >> "$log"
-  kill "$server"; sleep 0.5
-  echo "demo server stopped" >> "$log"
+  kill "$server" "$bystander" 2>/dev/null || true; sleep 0.5
+  echo "demo servers stopped by this script" >> "$log"
   listeners "after" >> "$log"
 fi
 if command -v ffmpeg >/dev/null; then

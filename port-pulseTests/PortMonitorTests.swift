@@ -10,7 +10,7 @@ final class PortMonitorTests: XCTestCase {
 
     override func setUp() async throws {
         settings = AppSettings(defaults: temporaryDefaults())
-        monitor = PortMonitor(settings: settings) { [ports] in ports.value }
+        monitor = PortMonitor(settings: settings, table: ports.table)
     }
 
     override func tearDown() async throws {
@@ -93,6 +93,12 @@ final class Ports: @unchecked Sendable {
     var value: Set<UInt16>? {
         get { lock.withLock { count += 1; return ports } }
         set { lock.withLock { ports = newValue } }
+    }
+    var table: ProcessTable {
+        ProcessTable(
+            listeners: { self.value.map { ports in Dictionary(uniqueKeysWithValues: ports.map { ($0, [99]) }) } },
+            process: { _ in nil }
+        )
     }
     var reads: Int { lock.withLock { count } }
 }

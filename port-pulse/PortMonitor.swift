@@ -6,16 +6,20 @@ import Foundation
 final class PortMonitor: ObservableObject {
     /// Nil until the first check has finished.
     @Published private(set) var status: PortStatus?
+    @Published private(set) var holders: [PortHolder] = []
+    /// Called with the result of every check, changed or not.
+    var onScan: ((PortScan) -> Void)?
 
     private let settings: AppSettings
-    private let scan: @Sendable () -> Set<UInt16>?
+    private let table: ProcessTable
     private var timer: Timer?
     private var subscriptions: Set<AnyCancellable> = []
     private(set) var isChecking = false
+    private var needsAnotherCheck = false
 
-    init(settings: AppSettings, scan: @escaping @Sendable () -> Set<UInt16>? = { ListenerScanner.listeningPorts() }) {
+    init(settings: AppSettings, table: ProcessTable = .live) {
         self.settings = settings
-        self.scan = scan
+        self.table = table
     }
 
     var isMonitoring: Bool { timer != nil }
@@ -33,16 +37,27 @@ final class PortMonitor: ObservableObject {
         timer = nil
     }
 
+    /// While a check is running this asks for one more after it, so the caller always gets one that starts later.
     func check() {
-        guard !isChecking else { return }
+        guard !isChecking else { return needsAnotherCheck = true }
         isChecking = true
         Task {
-            let ports = await Task.detached(priority: .utility) { [scan] in scan() }.value
+            let port = settings.port
+            let scan = await Task.detached(priority: .utility) { [table] in PortScan(port: port, table: table) }.value
             isChecking = false
-            // Uses the port as it is now, which may have changed during the scan.
-            let status: PortStatus = ports.map { $0.contains(settings.port) ? .running : .idle } ?? .unknown
-            if status != self.status { self.status = status }
+            let isOutdated = port != settings.port
+            if !isOutdated { publish(scan) }
+            if isOutdated || needsAnotherCheck {
+                needsAnotherCheck = false
+                check()
+            }
         }
+    }
+
+    private func publish(_ scan: PortScan) {
+        if scan.status != status { status = scan.status }
+        if scan.holders != holders { holders = scan.holders }
+        onScan?(scan)
     }
 
     private func schedule(every seconds: Int) {

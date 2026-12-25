@@ -8,15 +8,17 @@ final class StatusItemController: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let popover = NSPopover()
     let portEntry: PortEntry
+    let stop: StopController
     private var subscription: AnyCancellable?
 
     var button: NSStatusBarButton { statusItem.button! }
 
-    init(settings: AppSettings, monitor: PortMonitor) {
+    init(settings: AppSettings, monitor: PortMonitor, stop: StopController) {
+        self.stop = stop
         portEntry = PortEntry(settings: settings)
         super.init()
 
-        let content = NSHostingController(rootView: MenuContentView(settings: settings, monitor: monitor, portEntry: portEntry))
+        let content = NSHostingController(rootView: MenuContentView(settings: settings, monitor: monitor, portEntry: portEntry, stop: stop))
         // Without this the popover is placed before SwiftUI knows its size, and opens far below the menu bar.
         content.sizingOptions = .preferredContentSize
         popover.contentViewController = content
@@ -71,5 +73,6 @@ final class StatusItemController: NSObject {
 extension StatusItemController: NSPopoverDelegate {
     func popoverDidClose(_ notification: Notification) {
         portEntry.finish()
+        stop.menuDidClose()
     }
 }

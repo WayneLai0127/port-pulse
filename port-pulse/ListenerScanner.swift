@@ -1,14 +1,16 @@
 import Darwin
 
-/// Finds the TCP ports this user's processes listen on, by asking the kernel.
+/// Finds which of this user's processes listen on which TCP ports, by asking the kernel.
 ///
 /// Nothing connects to the ports, so the servers never notice. IPv4 and IPv6 listeners are both found.
 /// Processes of other users, root included, are not visible.
 enum ListenerScanner {
     /// Returns nil if the process list could not be read.
-    static func listeningPorts() -> Set<UInt16>? {
+    static func listeners() -> [UInt16: Set<pid_t>]? {
         guard let pids = ownProcesses() else { return nil }
-        return pids.reduce(into: []) { ports, pid in ports.formUnion(listeningPorts(of: pid)) }
+        return pids.reduce(into: [:]) { listeners, pid in
+            for port in listeningPorts(of: pid) { listeners[port, default: []].insert(pid) }
+        }
     }
 
     private static func ownProcesses() -> [pid_t]? {

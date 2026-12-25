@@ -10,7 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let controller = StatusItemController(settings: settings, monitor: monitor)
+        let controller = StatusItemController(settings: settings, monitor: monitor, stop: StopController(settings: settings, monitor: monitor))
         statusItemController = controller
         monitor.start()
         #if DEBUG
