@@ -1,2 +1,12 @@
-11:48:49 server up
-11:48:56 server down
+Debug build of c9c3306
+12:02:48 app started, pid 94139
+$ lsof -nP -iTCP:3000 -sTCP:LISTEN
+  (nothing listening)
+12:02:55 demo server up (python3 -m http.server), pid 94357
+$ lsof -nP -iTCP:3000 -sTCP:LISTEN
+  COMMAND PID TYPE NAME 
+  Python 94357 IPv4 127.0.0.1:3000 (LISTEN)
+12:03:02 demo server stopped
+$ lsof -nP -iTCP:3000 -sTCP:LISTEN
+  (nothing listening)
+12:03:09 app stopped
