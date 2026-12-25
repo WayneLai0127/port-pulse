@@ -1,36 +1,54 @@
-//
-//  port_pulseTests.swift
-//  port-pulseTests
-//
-//  Created by 賴偉恩 on 2023/11/21.
-//
-
 import XCTest
 @testable import port_pulse
 
-final class port_pulseTests: XCTestCase {
-
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+final class PortMonitorTests: XCTestCase {
+    func testDefaults() {
+        let monitor = PortMonitor()
+        XCTAssertEqual(monitor.portNum, 3000)
+        XCTAssertEqual(monitor.checkInterval, 2.0)
+        XCTAssertEqual(monitor.portStatusCode, "UNKNOWN")
+        XCTAssertNil(monitor.timer)
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+    func testStartAndStopMonitoring() {
+        let monitor = PortMonitor()
+        monitor.checkInterval = 60
+        monitor.startMonitoring()
+        XCTAssertEqual(monitor.timer?.isValid, true)
+        XCTAssertEqual(monitor.timer?.timeInterval, 60)
+
+        let timer = monitor.timer
+        monitor.stopMonitoring()
+        XCTAssertNil(monitor.timer)
+        XCTAssertEqual(timer?.isValid, false)
     }
 
-    func testExample() throws {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // Any test you write for XCTest can be annotated as throws and async.
-        // Mark your test throws to produce an unexpected failure when your test encounters an uncaught error.
-        // Mark your test async to allow awaiting for asynchronous code to complete. Check the results with assertions afterwards.
+    func testClosedPortIsIdle() {
+        let monitor = PortMonitor()
+        // Every check passes through IDLE first, so also make sure it never becomes RUNNING.
+        let running = expectation(description: "RUNNING")
+        running.isInverted = true
+        let subscription = monitor.$portStatusCode.sink { if $0 == "RUNNING" { running.fulfill() } }
+        expect(monitor, toReach: "IDLE") { monitor.checkPortStatus(port: 1) }
+        wait(for: [running], timeout: 1)
+        subscription.cancel()
     }
 
-    func testPerformanceExample() throws {
-        // This is an example of a performance test case.
-        self.measure {
-            // Put the code you want to measure the time of here.
+    // The sandboxed test host cannot listen, so the server is started outside: see ci.yml.
+    func testListeningPortIsRunning() throws {
+        guard let port = ProcessInfo.processInfo.environment["DEMO_PORT"].flatMap(UInt16.init) else {
+            throw XCTSkip("Set TEST_RUNNER_DEMO_PORT to a port with a server on 127.0.0.1")
         }
+        let monitor = PortMonitor()
+        expect(monitor, toReach: "RUNNING") { monitor.checkPortStatus(port: port) }
     }
 
+    private func expect(_ monitor: PortMonitor, toReach status: String, after action: () -> Void) {
+        let reached = expectation(description: status)
+        reached.assertForOverFulfill = false
+        let subscription = monitor.$portStatusCode.sink { if $0 == status { reached.fulfill() } }
+        action()
+        wait(for: [reached], timeout: 5)
+        subscription.cancel()
+    }
 }

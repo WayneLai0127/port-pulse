@@ -3,27 +3,11 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 77;
 	objects = {
-
-/* Begin PBXBuildFile section */
-		1925E23B2B0C5AF200680EDA /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1925E23A2B0C5AF200680EDA /* ContentView.swift */; };
-		1925E23D2B0C5AF400680EDA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1925E23C2B0C5AF400680EDA /* Assets.xcassets */; };
-		1925E2402B0C5AF400680EDA /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1925E23F2B0C5AF400680EDA /* Preview Assets.xcassets */; };
-		1925E24B2B0C5AF400680EDA /* port_pulseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1925E24A2B0C5AF400680EDA /* port_pulseTests.swift */; };
-		1925E2552B0C5AF400680EDA /* port_pulseUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1925E2542B0C5AF400680EDA /* port_pulseUITests.swift */; };
-		1925E2572B0C5AF400680EDA /* port_pulseUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1925E2562B0C5AF400680EDA /* port_pulseUITestsLaunchTests.swift */; };
-/* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		1925E2472B0C5AF400680EDA /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 1925E22D2B0C5AF200680EDA /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 1925E2342B0C5AF200680EDA;
-			remoteInfo = "port-pulse";
-		};
-		1925E2512B0C5AF400680EDA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 1925E22D2B0C5AF200680EDA /* Project object */;
 			proxyType = 1;
@@ -34,17 +18,22 @@
 
 /* Begin PBXFileReference section */
 		1925E2352B0C5AF200680EDA /* port-pulse.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "port-pulse.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		1925E23A2B0C5AF200680EDA /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		1925E23C2B0C5AF400680EDA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		1925E23F2B0C5AF400680EDA /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
-		1925E2412B0C5AF400680EDA /* port_pulse.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = port_pulse.entitlements; sourceTree = "<group>"; };
 		1925E2462B0C5AF400680EDA /* port-pulseTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "port-pulseTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
-		1925E24A2B0C5AF400680EDA /* port_pulseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = port_pulseTests.swift; sourceTree = "<group>"; };
-		1925E2502B0C5AF400680EDA /* port-pulseUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "port-pulseUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
-		1925E2542B0C5AF400680EDA /* port_pulseUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = port_pulseUITests.swift; sourceTree = "<group>"; };
-		1925E2562B0C5AF400680EDA /* port_pulseUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = port_pulseUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		1925E2652B107C8E00680EDA /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		1925E2372B0C5AF200680EDA /* port-pulse */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "port-pulse";
+			sourceTree = "<group>";
+		};
+		1925E2492B0C5AF400680EDA /* port-pulseTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "port-pulseTests";
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		1925E2322B0C5AF200680EDA /* Frameworks */ = {
@@ -61,13 +50,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		1925E24D2B0C5AF400680EDA /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -77,7 +59,6 @@
 				1925E2652B107C8E00680EDA /* README.md */,
 				1925E2372B0C5AF200680EDA /* port-pulse */,
 				1925E2492B0C5AF400680EDA /* port-pulseTests */,
-				1925E2532B0C5AF400680EDA /* port-pulseUITests */,
 				1925E2362B0C5AF200680EDA /* Products */,
 			);
 			sourceTree = "<group>";
@@ -87,45 +68,8 @@
 			children = (
 				1925E2352B0C5AF200680EDA /* port-pulse.app */,
 				1925E2462B0C5AF400680EDA /* port-pulseTests.xctest */,
-				1925E2502B0C5AF400680EDA /* port-pulseUITests.xctest */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		1925E2372B0C5AF200680EDA /* port-pulse */ = {
-			isa = PBXGroup;
-			children = (
-				1925E23A2B0C5AF200680EDA /* ContentView.swift */,
-				1925E23C2B0C5AF400680EDA /* Assets.xcassets */,
-				1925E2412B0C5AF400680EDA /* port_pulse.entitlements */,
-				1925E23E2B0C5AF400680EDA /* Preview Content */,
-			);
-			path = "port-pulse";
-			sourceTree = "<group>";
-		};
-		1925E23E2B0C5AF400680EDA /* Preview Content */ = {
-			isa = PBXGroup;
-			children = (
-				1925E23F2B0C5AF400680EDA /* Preview Assets.xcassets */,
-			);
-			path = "Preview Content";
-			sourceTree = "<group>";
-		};
-		1925E2492B0C5AF400680EDA /* port-pulseTests */ = {
-			isa = PBXGroup;
-			children = (
-				1925E24A2B0C5AF400680EDA /* port_pulseTests.swift */,
-			);
-			path = "port-pulseTests";
-			sourceTree = "<group>";
-		};
-		1925E2532B0C5AF400680EDA /* port-pulseUITests */ = {
-			isa = PBXGroup;
-			children = (
-				1925E2542B0C5AF400680EDA /* port_pulseUITests.swift */,
-				1925E2562B0C5AF400680EDA /* port_pulseUITestsLaunchTests.swift */,
-			);
-			path = "port-pulseUITests";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -142,6 +86,9 @@
 			buildRules = (
 			);
 			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				1925E2372B0C5AF200680EDA /* port-pulse */,
 			);
 			name = "port-pulse";
 			productName = "port-pulse";
@@ -161,28 +108,13 @@
 			dependencies = (
 				1925E2482B0C5AF400680EDA /* PBXTargetDependency */,
 			);
+			fileSystemSynchronizedGroups = (
+				1925E2492B0C5AF400680EDA /* port-pulseTests */,
+			);
 			name = "port-pulseTests";
 			productName = "port-pulseTests";
 			productReference = 1925E2462B0C5AF400680EDA /* port-pulseTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
-		};
-		1925E24F2B0C5AF400680EDA /* port-pulseUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 1925E2602B0C5AF400680EDA /* Build configuration list for PBXNativeTarget "port-pulseUITests" */;
-			buildPhases = (
-				1925E24C2B0C5AF400680EDA /* Sources */,
-				1925E24D2B0C5AF400680EDA /* Frameworks */,
-				1925E24E2B0C5AF400680EDA /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				1925E2522B0C5AF400680EDA /* PBXTargetDependency */,
-			);
-			name = "port-pulseUITests";
-			productName = "port-pulseUITests";
-			productReference = 1925E2502B0C5AF400680EDA /* port-pulseUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
@@ -201,14 +133,9 @@
 						CreatedOnToolsVersion = 15.0.1;
 						TestTargetID = 1925E2342B0C5AF200680EDA;
 					};
-					1925E24F2B0C5AF400680EDA = {
-						CreatedOnToolsVersion = 15.0.1;
-						TestTargetID = 1925E2342B0C5AF200680EDA;
-					};
 				};
 			};
 			buildConfigurationList = 1925E2302B0C5AF200680EDA /* Build configuration list for PBXProject "port-pulse" */;
-			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -216,13 +143,13 @@
 				Base,
 			);
 			mainGroup = 1925E22C2B0C5AF200680EDA;
+			preferredProjectObjectVersion = 77;
 			productRefGroup = 1925E2362B0C5AF200680EDA /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				1925E2342B0C5AF200680EDA /* port-pulse */,
 				1925E2452B0C5AF400680EDA /* port-pulseTests */,
-				1925E24F2B0C5AF400680EDA /* port-pulseUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -232,19 +159,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1925E2402B0C5AF400680EDA /* Preview Assets.xcassets in Resources */,
-				1925E23D2B0C5AF400680EDA /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		1925E2442B0C5AF400680EDA /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		1925E24E2B0C5AF400680EDA /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -258,7 +176,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1925E23B2B0C5AF200680EDA /* ContentView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -266,16 +183,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1925E24B2B0C5AF400680EDA /* port_pulseTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		1925E24C2B0C5AF400680EDA /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				1925E2552B0C5AF400680EDA /* port_pulseUITests.swift in Sources */,
-				1925E2572B0C5AF400680EDA /* port_pulseUITestsLaunchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -286,11 +193,6 @@
 			isa = PBXTargetDependency;
 			target = 1925E2342B0C5AF200680EDA /* port-pulse */;
 			targetProxy = 1925E2472B0C5AF400680EDA /* PBXContainerItemProxy */;
-		};
-		1925E2522B0C5AF400680EDA /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 1925E2342B0C5AF200680EDA /* port-pulse */;
-			targetProxy = 1925E2512B0C5AF400680EDA /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -499,38 +401,6 @@
 			};
 			name = Release;
 		};
-		1925E2612B0C5AF400680EDA /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "wayne.port-pulseUITests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TEST_TARGET_NAME = "port-pulse";
-			};
-			name = Debug;
-		};
-		1925E2622B0C5AF400680EDA /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "wayne.port-pulseUITests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TEST_TARGET_NAME = "port-pulse";
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -557,15 +427,6 @@
 			buildConfigurations = (
 				1925E25E2B0C5AF400680EDA /* Debug */,
 				1925E25F2B0C5AF400680EDA /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		1925E2602B0C5AF400680EDA /* Build configuration list for PBXNativeTarget "port-pulseUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				1925E2612B0C5AF400680EDA /* Debug */,
-				1925E2622B0C5AF400680EDA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
