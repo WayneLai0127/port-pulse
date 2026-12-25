@@ -1,0 +1,6 @@
+Debug build of a36938e
+12:53:41 (item changed) | item: Port 8080: Nothing is listening | 8080 | menu: closed
+12:53:42 note second launch | item: Port 8080: Nothing is listening | 8080 | menu: closed
+12:53:43 click item | item: Port 8080: Nothing is listening | 8080 | menu: closed
+12:53:45 click quit | item: Port 8080: Nothing is listening | 8080 | menu: port=8080 interval=10 seconds showsPort=1
+app exited, pid 21419
