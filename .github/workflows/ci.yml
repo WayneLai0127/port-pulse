@@ -22,6 +22,12 @@ jobs:
       - name: Test
         env:
           TEST_RUNNER_DEMO_PORT: "38200"
-        run: xcodebuild test -project port-pulse.xcodeproj -scheme port-pulse -destination 'platform=macOS' CODE_SIGN_IDENTITY=-
+        run: |
+          set -o pipefail
+          xcodebuild test -project port-pulse.xcodeproj -scheme port-pulse -destination 'platform=macOS' CODE_SIGN_IDENTITY=- | tee "$RUNNER_TEMP/test.log"
+          if grep -E "Test Case .* skipped" "$RUNNER_TEMP/test.log"; then
+            echo "::error::A test was skipped"
+            exit 1
+          fi
       - name: Build Release
         run: xcodebuild build -project port-pulse.xcodeproj -scheme port-pulse -configuration Release -destination 'platform=macOS' CODE_SIGN_IDENTITY=-
