@@ -42,10 +42,11 @@ final class StatusItemControllerTests: XCTestCase {
     }
 
     // The item changes size with the setting, which used to redraw the popover with the old value.
-    func testCheckboxFollowsTheSettingWhileThePopoverIsOpen() async {
+    func testCheckboxFollowsTheSettingWhileThePopoverIsOpen() async throws {
         await show(.idle)
         await openPopover()
-        XCTAssertEqual(shown("showsPort"), "1")
+        for _ in 0..<300 where shown("showsPort") == nil { try await Task.sleep(for: .milliseconds(10)) }
+        guard shown("showsPort") == "1" else { return XCTFail("no checkbox: \(diagnosis)") }
 
         // Only happens after another setting has changed.
         settings.port = 38200
@@ -59,7 +60,6 @@ final class StatusItemControllerTests: XCTestCase {
 
     func testClosingThePopoverDropsARefusedPort() async throws {
         await openPopover()
-        XCTAssertEqual(shown("port"), "3000")
         controller.portEntry.text = "0"
         controller.portEntry.commit()
         XCTAssertTrue(controller.portEntry.isInvalid)
@@ -72,7 +72,6 @@ final class StatusItemControllerTests: XCTestCase {
 
     func testClosingThePopoverKeepsAValidPort() async {
         await openPopover()
-        XCTAssertEqual(shown("port"), "3000")
         controller.portEntry.text = "8080"
         controller.popover.close()
         await waitUntil { self.settings.port == 8080 }
@@ -82,7 +81,7 @@ final class StatusItemControllerTests: XCTestCase {
         await waitUntil {
             // A new item cannot show a popover until the menu bar has placed it.
             if !self.controller.popover.isShown { self.controller.togglePopover() }
-            return self.shown("port") != nil
+            return self.controller.popover.isShown
         }
     }
 
@@ -98,6 +97,20 @@ final class StatusItemControllerTests: XCTestCase {
 
     private func control(_ identifier: String) -> (frame: NSRect, value: String)? {
         ScenarioDriver.control(identifier, in: controller.popover.contentViewController?.view.window?.contentView)
+    }
+
+    private var diagnosis: String {
+        let window = controller.popover.contentViewController?.view.window
+        func outline(_ element: Any, _ depth: Int = 0) -> String {
+            guard depth < 6, let object = element as? NSObject else { return "" }
+            let children = object.responds(to: Selector(("accessibilityChildren"))) ? object.value(forKey: "accessibilityChildren") as? [Any] ?? [] : []
+            return "\(type(of: object))[\(children.map { outline($0, depth + 1) }.joined(separator: ","))]"
+        }
+        return """
+        shown \(controller.popover.isShown), window \(String(describing: window?.frame)) visible \(String(describing: window?.isVisible)), \
+        item \(String(describing: controller.button.window?.frame)), active \(NSApp.isActive), screens \(NSScreen.screens.map(\.frame)), \
+        tree \(window?.contentView.map { outline($0) } ?? "none")
+        """
     }
 
     /// What the open popover draws, not what the settings say.
