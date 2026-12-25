@@ -1,0 +1,3 @@
+Old PortMonitor.swift (53156cb), 10 checks against a server that keeps listening:
+10 checks: IDLE RUNNING IDLE RUNNING IDLE RUNNING IDLE RUNNING IDLE RUNNING IDLE RUNNING IDLE RUNNING IDLE RUNNING IDLE RUNNING IDLE RUNNING
+false IDLE before RUNNING, count 10 ms ["2.16", "0.54", "0.39", "0.30", "0.43", "0.29", "0.39", "0.28", "0.22", "0.94"]

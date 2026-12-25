@@ -1,0 +1,4 @@
+start  before (2 s interval) cpu=0:00.55 sockets=8
+start  after (5 s interval) cpu=0:00.26 sockets=0
++600s before (2 s interval) cpu=0:15.57 sockets=252
++600s after (5 s interval) cpu=0:01.55 sockets=0

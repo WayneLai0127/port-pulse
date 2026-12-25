@@ -1,0 +1,10 @@
+Debug build of bd77a8f
+12:50:26 click item | item: IDLE 3000
+12:50:28 select port | item: IDLE 3000
+12:50:28 type 0 | item: IDLE 3000
+12:50:30 select port | item: IDLE 3000
+12:50:31 type 38200 | item: IDLE 3000
+12:50:32 select interval | item: IDLE 38200
+12:50:33 type 0.1 | item: IDLE 38200
+12:50:35 note both refused | item: IDLE 38200
+12:50:36 quit | item: IDLE 38200

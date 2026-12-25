@@ -1,0 +1,18 @@
+Debug build of 53156cb
+before, lsof -nP -iTCP:38200 -sTCP:LISTEN:
+  nothing
+demo server started, pid 71387
+during, lsof -nP -iTCP:38200 -sTCP:LISTEN:
+  Python 71387 IPv4 127.0.0.1:38200 (LISTEN)
+12:33:46 click item | item: UNKNOWN 3000
+12:33:47 select interval | item: IDLE 3000
+12:33:47 type 1.0 | item: IDLE 3000
+12:33:48 select port | item: IDLE 3000
+12:33:48 type 38200 | item: IDLE 3000
+12:34:03 note the server is still listening | item: IDLE 38200
+12:34:05 quit | item: IDLE 38200
+still during, lsof -nP -iTCP:38200 -sTCP:LISTEN:
+  Python 71387 IPv4 127.0.0.1:38200 (LISTEN)
+demo server stopped
+after, lsof -nP -iTCP:38200 -sTCP:LISTEN:
+  nothing

@@ -1,0 +1,18 @@
+Debug build of bd77a8f
+before, lsof -nP -iTCP:38200 -sTCP:LISTEN:
+  nothing
+demo server started, pid 11935
+during, lsof -nP -iTCP:38200 -sTCP:LISTEN:
+  Python 11935 IPv4 127.0.0.1:38200 (LISTEN)
+12:49:57 click item | item: IDLE 3000
+12:49:58 select interval | item: IDLE 3000
+12:49:59 type 1 | item: IDLE 3000
+12:49:59 select port | item: IDLE 3000
+12:49:59 type 38200 | item: IDLE 3000
+12:50:15 note the server is still listening | item: RUNNING 38200
+12:50:16 quit | item: RUNNING 38200
+still during, lsof -nP -iTCP:38200 -sTCP:LISTEN:
+  Python 11935 IPv4 127.0.0.1:38200 (LISTEN)
+demo server stopped
+after, lsof -nP -iTCP:38200 -sTCP:LISTEN:
+  nothing
