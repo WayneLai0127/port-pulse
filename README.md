@@ -27,7 +27,7 @@ Port Pulse needs macOS 14 or later, on Apple silicon or Intel.
    - On macOS 15 or later, go to **System Settings › Privacy & Security**, scroll down, and click **Open Anyway**.
    - On macOS 14, right-click the app, choose **Open**, and click **Open** again.
 
-To check the download, compare the output of `shasum -a 256` with the `.sha256` file next to it.
+To check the download, get the `.sha256` file too and run `shasum -a 256 -c Port-Pulse-*.zip.sha256` in the same folder.
 
 ## Good to know
 

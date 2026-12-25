@@ -30,7 +30,7 @@ architectures=" $(lipo -archs "$binary") "
 [[ $architectures == *" arm64 "* && $architectures == *" x86_64 "* ]] || fail "the app only runs on:$architectures"
 codesign --verify --strict --deep "$app"
 signature=$(codesign --display --verbose=2 "$app" 2>&1)
-[[ $signature == *"runtime"* ]] || fail "the hardened runtime is off"
+[[ $signature =~ flags=0x[0-9a-f]+\([a-z,]*runtime ]] || fail "the hardened runtime is off"
 entitlements=$(codesign --display --entitlements - "$app" 2>/dev/null)
 [[ $entitlements != *get-task-allow* ]] || fail "other programs may debug the app"
 
