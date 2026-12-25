@@ -1,0 +1,55 @@
+#!/bin/bash
+# record-evidence <app> <seconds> <output directory> <scenario>
+#
+# Runs a Debug build with a scenario (see ScenarioDriver.swift) and records only that app's own windows.
+# Writes app.mp4, app.gif and scenario.log. The scenario must end with "quit" before the recording does.
+# SERVE=<port> runs a demo server on 127.0.0.1 meanwhile, and logs who listens on that port before, during and after.
+# CROP=<x,y,width,height> limits the recording to part of the main display, in points from the top left.
+# Look at the frames before publishing them. Needs the Screen Recording permission, and ffmpeg for the GIF.
+set -euo pipefail
+[ $# = 4 ] || { sed -n '2,9p' "$0"; exit 2; }
+app=$1 seconds=$2 out=$3 scenario=$4 port=${SERVE:-}
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+pids=()
+cleanup() {
+  for pid in ${pids[@]+"${pids[@]}"}; do kill "$pid" 2>/dev/null || true; done
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+mkdir -p "$out" "$work/www"
+log="$out/scenario.log"
+listeners() {
+  [ -n "$port" ] || return 0
+  echo "$1, lsof -nP -iTCP:$port -sTCP:LISTEN:"
+  { lsof -nP -iTCP:"$port" -sTCP:LISTEN || true; } | awk 'NR > 1 { print "  " $1, $2, $5, $9, $10; found = 1 } END { if (!found) print "  nothing" }'
+}
+
+swiftc -parse-as-library "$here/recorder.swift" -o "$work/recorder"
+echo "Debug build of $(git -C "$here" describe --always --dirty)" > "$log"
+listeners "before" >> "$log"
+if [ -n "$port" ]; then
+  if lsof -nP -t -iTCP:"$port" -sTCP:LISTEN >/dev/null; then echo "port $port is already in use"; exit 1; fi
+  python3 -I -m http.server "$port" --bind 127.0.0.1 --directory "$work/www" >/dev/null 2>&1 &
+  server=$!; pids+=("$server"); disown "$server"
+  sleep 1
+  echo "demo server started, pid $server" >> "$log"
+  listeners "during" >> "$log"
+fi
+
+PORT_PULSE_SCENARIO="$scenario" "$app/Contents/MacOS/port-pulse" >> "$log" 2> "$work/stderr.log" &
+pid=$!; pids+=("$pid"); disown "$pid"
+"$work/recorder" "$pid" "$seconds" "$out/app.mp4" "${CROP:-}"
+
+if grep 'SCENARIO FAILED' "$log"; then exit 1; fi
+tail -1 "$log" | grep -q ' quit | ' || { echo "the recording ended before the scenario did"; exit 1; }
+if [ -n "$port" ]; then
+  kill "$server"; sleep 0.5
+  echo "demo server stopped" >> "$log"
+  listeners "after" >> "$log"
+fi
+if command -v ffmpeg >/dev/null; then
+  ffmpeg -v error -y -i "$out/app.mp4" -vf "fps=8,scale='min(900,iw)':-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse" "$out/app.gif"
+fi
+echo "recorded to $out"
