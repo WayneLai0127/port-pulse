@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let controller = StatusItemController(monitor: monitor)
         statusItemController = controller
+        monitor.start()
         #if DEBUG
         scenarioDriver = ScenarioDriver(button: controller.button)
         #endif

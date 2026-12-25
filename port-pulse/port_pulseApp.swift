@@ -8,10 +8,6 @@ struct port_pulseApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(delegate.monitor)
-                .onReceive(delegate.monitor.$checkInterval) { newInterval in
-                    delegate.monitor.timer?.invalidate()
-                    delegate.monitor.startMonitoring()
-                }
         }
     }
 }

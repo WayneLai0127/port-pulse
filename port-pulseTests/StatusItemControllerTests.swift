@@ -3,11 +3,12 @@ import XCTest
 
 @MainActor
 final class StatusItemControllerTests: XCTestCase {
+    private let ports = Ports([])
     private var monitor: PortMonitor!
     private var controller: StatusItemController!
 
     override func setUp() async throws {
-        monitor = PortMonitor()
+        monitor = PortMonitor { [ports] in ports.value }
         controller = StatusItemController(monitor: monitor)
     }
 
@@ -16,35 +17,34 @@ final class StatusItemControllerTests: XCTestCase {
         controller = nil
     }
 
-    func testItemFollowsTheMonitor() {
+    func testItemFollowsTheMonitor() async {
         XCTAssertEqual(controller.button.title, "3000")
         XCTAssertEqual(controller.button.image?.accessibilityDescription, "UNKNOWN")
 
-        monitor.portNum = 8080
-        monitor.portStatusCode = "RUNNING"
+        monitor.setPort("8080")
+        await show(.running)
         XCTAssertEqual(controller.button.title, "8080")
         XCTAssertEqual(controller.button.image?.accessibilityDescription, "RUNNING")
     }
 
     func testStatusColors() {
-        XCTAssertEqual(StatusItemController.color(for: "UNKNOWN"), .red)
-        XCTAssertEqual(StatusItemController.color(for: "IDLE"), .gray)
-        XCTAssertEqual(StatusItemController.color(for: "RUNNING"), .green)
-        XCTAssertEqual(StatusItemController.color(for: "anything else"), .red)
+        XCTAssertEqual(StatusItemController.color(for: .unknown), .red)
+        XCTAssertEqual(StatusItemController.color(for: .idle), .gray)
+        XCTAssertEqual(StatusItemController.color(for: .running), .green)
     }
 
     // Recordings show this render instead of the menu bar, so it must follow the real button.
-    func testLiveRenderFollowsTheButton() throws {
+    func testLiveRenderFollowsTheButton() async throws {
         let mirror = ItemMirrorPanel(button: controller.button)
         defer { mirror.close() }
 
-        monitor.portStatusCode = "IDLE"
+        await show(.idle)
         mirror.refresh()
         let idle = try XCTUnwrap(mirror.image?.tiffRepresentation)
         mirror.refresh()
         XCTAssertEqual(mirror.image?.tiffRepresentation, idle, "the same button must render the same pixels")
 
-        monitor.portStatusCode = "RUNNING"
+        await show(.running)
         mirror.refresh()
         let running = try XCTUnwrap(mirror.image?.tiffRepresentation)
         XCTAssertNotEqual(running, idle, "a new icon must show up in the render")
@@ -52,5 +52,16 @@ final class StatusItemControllerTests: XCTestCase {
         controller.button.title = "1"
         mirror.refresh()
         XCTAssertNotEqual(mirror.image?.tiffRepresentation, running, "a new title must show up in the render")
+    }
+
+    private func show(_ status: PortStatus) async {
+        ports.value = status == .running ? [monitor.port] : []
+        let shown = expectation(description: status.rawValue)
+        shown.assertForOverFulfill = false
+        let subscription = monitor.$status.sink { if $0 == status { shown.fulfill() } }
+        monitor.check()
+        await fulfillment(of: [shown], timeout: 2)
+        subscription.cancel()
+        await Task.yield()
     }
 }

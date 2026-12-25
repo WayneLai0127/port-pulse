@@ -5,7 +5,7 @@ struct ContentView: View {
     
     var body: some View {
         VStack {
-            Text("Port Status Code: \(monitor.portStatusCode)")
+            Text("Port Status Code: \(monitor.status.rawValue)")
             Text("Currently this is a menu bar focused app, feel free to close this window")
         }.padding(.all)
     }
