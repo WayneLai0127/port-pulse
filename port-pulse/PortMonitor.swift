@@ -7,6 +7,10 @@ final class PortMonitor: ObservableObject {
     /// Nil until the first check has finished.
     @Published private(set) var status: PortStatus?
     @Published private(set) var holders: [PortHolder] = []
+    /// The other ports in use, as of the last check with `listsAllPorts`.
+    @Published private(set) var listings: [PortListing] = []
+    /// Reading names and folders for every port takes longer, so it is only done while the menu is open.
+    var listsAllPorts = false { didSet { if listsAllPorts, !oldValue { check() } } }
     /// Called with the result of every check, changed or not.
     var onScan: ((PortScan) -> Void)?
 
@@ -45,9 +49,9 @@ final class PortMonitor: ObservableObject {
         guard !isChecking else { return needsAnotherCheck = true }
         isChecking = true
         Task {
-            let port = settings.port
+            let port = settings.port, listsAllPorts = listsAllPorts
             let scan = await Task.detached(priority: .utility) { [table, now] in
-                PortScan(port: port, table: table, startedAt: now())
+                PortScan(port: port, table: table, startedAt: now(), listsAllPorts: listsAllPorts)
             }.value
             isChecking = false
             let isOutdated = port != settings.port
@@ -62,6 +66,7 @@ final class PortMonitor: ObservableObject {
     private func publish(_ scan: PortScan) {
         if scan.status != status { status = scan.status }
         if scan.holders != holders { holders = scan.holders }
+        if let listings = scan.listings, listings != self.listings { self.listings = listings }
         onScan?(scan)
     }
 

@@ -6,16 +6,20 @@
 # SERVE=<port> runs a demo server on 127.0.0.1 meanwhile, and logs who listens on that port before, during and after.
 # BUSY=1 makes that a server that listens but never accepts. KIND=<kind> picks another one, see demo-server.py.
 # A second server on the next port, in the same process group, must survive whatever the scenario does.
+# KIND=list adds servers on the three ports after that: two in folders of their own, and a demo app.
 # REVISION=<commit> names the build in the log, when it is not the one checked out here.
 # DEFAULTS=<suite> keeps the app's settings in that suite for a second launch. Otherwise they are thrown away.
 # CROP=<x,y,width,height> limits the recording to part of the main display, in points from the top left.
 # Look at the frames before publishing them. Needs the Screen Recording permission, and ffmpeg for the GIF.
 set -euo pipefail
-[ $# = 4 ] || { sed -n '2,13p' "$0"; exit 2; }
+[ $# = 4 ] || { sed -n '2,14p' "$0"; exit 2; }
 app=$1 seconds=$2 out=$3 scenario=$4 port=${SERVE:-}
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 pids=()
+ports=()
+[ -z "$port" ] || ports=("$port" "$((port + 1))")
+[ "${KIND:-}" != list ] || ports+=("$((port + 2))" "$((port + 3))" "$((port + 4))")
 suite=${DEFAULTS:-port-pulse-scenario-$$}
 cleanup() {
   for pid in ${pids[@]+"${pids[@]}"}; do kill "$pid" 2>/dev/null || true; done
@@ -28,15 +32,15 @@ mkdir -p "$out" "$work/www"
 log="$out/scenario.log"
 listeners() {
   [ -n "$port" ] || return 0
-  echo "$1, listeners on $port and $((port + 1)):"
-  { lsof -nP -iTCP:"$port" -iTCP:"$((port + 1))" -sTCP:LISTEN || true; } | awk 'NR > 1 { print "  " $1, $2, $5, $9, $10; found = 1 } END { if (!found) print "  nothing" }'
+  echo "$1, listeners on ${ports[*]}:"
+  { lsof -nP "${ports[@]/#/-iTCP:}" -sTCP:LISTEN || true; } | awk 'NR > 1 { print "  " $1, $2, $5, $9, $10; found = 1 } END { if (!found) print "  nothing" }'
 }
 
 swiftc -parse-as-library "$here/recorder.swift" -o "$work/recorder"
 echo "Debug build of ${REVISION:-$(git -C "$here" describe --always --dirty)}" > "$log"
 listeners "before" >> "$log"
 if [ -n "$port" ]; then
-  if lsof -nP -t -iTCP:"$port" -iTCP:"$((port + 1))" -sTCP:LISTEN >/dev/null; then echo "port $port or the next one is in use"; exit 1; fi
+  if lsof -nP -t "${ports[@]/#/-iTCP:}" -sTCP:LISTEN >/dev/null; then echo "one of the ports ${ports[*]} is in use"; exit 1; fi
   # The menu shows this folder, so it must not be one inside the home folder.
   demo=/private/tmp/port-pulse-demo/my-app
   mkdir -p "$demo"
@@ -53,7 +57,20 @@ if [ -n "$port" ]; then
   server=$!; pids+=("$server"); disown "$server"
   "$program" -I "$here/demo-server.py" "$((port + 1))" plain >/dev/null 2>&1 &
   bystander=$!; pids+=("$bystander"); disown "$bystander"
-  cd - >/dev/null
+  if [ "$kind" = list ]; then
+    for name in shop-api docs; do
+      mkdir -p "../$name"
+      cd "../$name"
+      "$program" -I "$here/demo-server.py" "$((port + 2 + (${#name} == 4)))" plain >/dev/null 2>&1 &
+      pids+=("$!"); disown "$!"
+    done
+    player="/private/tmp/port-pulse-demo/Applications/Demo Player.app/Contents/MacOS"
+    mkdir -p "$player"
+    clang -o "$player/Demo Player" "$here/demo-container.c"
+    "$player/Demo Player" "$((port + 4))" >/dev/null 2>&1 &
+    pids+=("$!"); disown "$!"
+  fi
+  cd "$here"
   sleep 1
   echo "demo server ($kind) started, pid $server; bystander on $((port + 1)), pid $bystander; process group $(ps -o pgid= -p "$server" | tr -d ' ') and $(ps -o pgid= -p "$bystander" | tr -d ' ')" >> "$log"
   listeners "during" >> "$log"
@@ -69,7 +86,7 @@ if kill -0 "$pid" 2>/dev/null; then echo "the app is still running after quit"; 
 echo "app exited, pid $pid" >> "$log"
 if [ -n "$port" ]; then
   listeners "still during" >> "$log"
-  kill "$server" "$bystander" 2>/dev/null || true; sleep 0.5
+  for demo in "${pids[@]}"; do [ "$demo" = "$pid" ] || kill "$demo" 2>/dev/null || true; done; sleep 0.5
   echo "demo servers stopped by this script" >> "$log"
   listeners "after" >> "$log"
 fi

@@ -40,12 +40,17 @@ struct PortHoldersView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: process.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                         Text(verbatim: details(of: holder)).font(.caption).foregroundStyle(.secondary)
+                        TimelineView(.periodic(from: .now, by: 30)) { context in
+                            let uptime = Uptime.seconds(since: process.startTime, now: context.date)
+                            let isPinned = settings.pinnedPorts.contains(settings.port)
+                            UptimeText(seconds: uptime, isStale: Uptime.isStale(uptime, process: process, port: settings.port, isPinned: isPinned))
+                        }
                     }
                     Spacer()
                     button(for: process, index: index)
                 }
-                if let folder = process.folder, folder != "/" {
-                    Text(verbatim: (folder as NSString).abbreviatingWithTildeInPath)
+                if let folder = process.shownFolder {
+                    Text(verbatim: folder)
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
                 }
                 if let reason = StopRule.reason(against: process, port: settings.port) {

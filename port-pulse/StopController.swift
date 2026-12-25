@@ -87,12 +87,15 @@ final class StopController: ObservableObject {
     private func update(with scan: PortScan) {
         guard scan.port == settings.port else { return }
         // New rows would move the buttons under the pointer, so any change closes the question.
-        if let confirmation, confirmation.holders != scan.holders.map(\.id) {
+        let isStillThere = confirmation.map { confirmation in
+            scan.holders.contains { $0.process.isSame(as: confirmation.process) }
+        } ?? false
+        if let confirmation, !isStillThere || confirmation.holders != scan.holders.map(\.id) {
             let process = confirmation.process
             self.confirmation = nil
             if scan.pids == nil {
                 message = nil
-            } else if scan.holders.contains(where: { $0.process.isSame(as: process) }) {
+            } else if isStillThere {
                 message = "What uses port \(scan.port) has changed, so nothing was stopped."
             } else {
                 message = "\(process.name) (pid \(process.pid)) no longer uses port \(scan.port)."

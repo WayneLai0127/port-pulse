@@ -1,4 +1,4 @@
-import Darwin
+import Foundation
 
 /// What the kernel says about a process at one moment.
 struct RunningProcess: Equatable, Sendable {
@@ -12,6 +12,11 @@ struct RunningProcess: Equatable, Sendable {
     /// Nil if the program file has been deleted since the process started.
     let path: String?
     let folder: String?
+
+    /// The folder as it is written in a terminal, or nil if it says nothing.
+    var shownFolder: String? {
+        folder.flatMap { $0.isEmpty || $0 == "/" ? nil : ($0 as NSString).abbreviatingWithTildeInPath }
+    }
 
     /// Whether this is still the process that was shown. `exec` keeps the pid and start time, so the program counts too.
     func isSame(as other: RunningProcess) -> Bool {

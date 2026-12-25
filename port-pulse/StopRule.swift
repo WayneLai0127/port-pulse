@@ -9,22 +9,32 @@ enum StopRule {
 
     /// Says why the process cannot be stopped, or returns nil if it can.
     static func reason(against process: RunningProcess, port: UInt16) -> String? {
+        if isContainer(process) { return "Published by a container. Stop the container instead." }
         guard let path = process.path else {
             return "Its program file was deleted. Stop it where it was started."
         }
-        let names = [process.name, URL(fileURLWithPath: path).lastPathComponent]
-        if containerPaths.contains(where: path.contains) || names.contains(where: { name in containerNames.contains(where: name.hasPrefix) }) {
-            return "Published by a container. Stop the container instead."
-        }
-        if !sshNames.isDisjoint(with: names) {
+        if !sshNames.isDisjoint(with: names(of: process)) {
             return "Forwarded over SSH. Close that connection instead."
         }
         if path.hasPrefix("/System/Library/CoreServices/"), [5000, 7000].contains(port) {
             return "AirPlay Receiver. Turn it off in System Settings."
         }
-        if systemPaths.contains(where: path.hasPrefix) {
+        if isPartOfMacOS(path) {
             return "Part of macOS."
         }
         return nil
+    }
+
+    static func isContainer(_ process: RunningProcess) -> Bool {
+        containerPaths.contains { process.path?.contains($0) ?? false }
+            || names(of: process).contains { name in containerNames.contains(where: name.hasPrefix) }
+    }
+
+    static func isPartOfMacOS(_ path: String) -> Bool {
+        systemPaths.contains(where: path.hasPrefix)
+    }
+
+    private static func names(of process: RunningProcess) -> [String] {
+        [process.name] + (process.path.map { [URL(fileURLWithPath: $0).lastPathComponent] } ?? [])
     }
 }

@@ -22,6 +22,9 @@ final class ScenarioDriver {
     /// Only this process's descendants are visible during a scenario.
     nonisolated static let demoRoot = ProcessInfo.processInfo.environment["PORT_PULSE_DEMO_ROOT"].flatMap { pid_t($0) }
 
+    /// Lets a recording show what a server looks like after hours.
+    nonisolated static let staleSeconds = isRunning ? ProcessInfo.processInfo.environment["PORT_PULSE_STALE_SECONDS"].flatMap { Double($0) } : nil
+
     nonisolated static func logSignal(_ signal: Int32, to pid: pid_t) {
         guard isRunning else { return }
         print("SIGNAL \(signal) to pid \(pid)")
@@ -35,6 +38,7 @@ final class ScenarioDriver {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
         mirror = ItemMirrorPanel(button: button)
+        if let limit = Self.staleSeconds { print("servers count as forgotten after \(Int(limit)) s in this recording, not 8 h") }
 
         // Common modes, so the script keeps running while an alert or a menu is open.
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
