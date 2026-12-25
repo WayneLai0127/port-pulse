@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let stop = StopController(settings: settings, monitor: monitor, stopper: ProcessStopper())
-        let controller = StatusItemController(settings: settings, monitor: monitor, stop: stop)
+        let controller = StatusItemController(settings: settings, monitor: monitor, stop: stop, loginItem: LoginItem(service: .live))
         statusItemController = controller
         monitor.start()
         #if DEBUG

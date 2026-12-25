@@ -1,7 +1,7 @@
 #!/bin/bash
 # check-release <app>: fails if the app contains the DEBUG-only scenario driver.
 set -euo pipefail
-pattern='ScenarioDriver|ItemMirrorPanel|PORT_PULSE_'
+pattern='ScenarioDriver|ItemMirrorPanel|LoginItemDemo|PORT_PULSE_'
 macos="$1/Contents/MacOS"
 [ -f "$macos/port-pulse" ] || { echo "no app at $1"; exit 2; }
 for binary in "$macos"/*; do
