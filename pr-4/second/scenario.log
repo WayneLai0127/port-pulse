@@ -1,6 +1,6 @@
-Debug build of a36938e
-12:53:41 (item changed) | item: Port 8080: Nothing is listening | 8080 | menu: closed
-12:53:42 note second launch | item: Port 8080: Nothing is listening | 8080 | menu: closed
-12:53:43 click item | item: Port 8080: Nothing is listening | 8080 | menu: closed
-12:53:45 click quit | item: Port 8080: Nothing is listening | 8080 | menu: port=8080 interval=10 seconds showsPort=1
-app exited, pid 21419
+Debug build of 3661cf0
+12:59:59 (item changed) | item: Port 9090: Nothing is listening | 9090 | menu: closed
+13:00:00 note second launch | item: Port 9090: Nothing is listening | 9090 | menu: closed
+13:00:01 click item | item: Port 9090: Nothing is listening | 9090 | menu: closed
+13:00:03 click quit | item: Port 9090: Nothing is listening | 9090 | menu: port=9090 interval=10 seconds showsPort=1
+app exited, pid 39363
