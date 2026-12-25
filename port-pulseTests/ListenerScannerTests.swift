@@ -5,22 +5,22 @@ import XCTest
 final class ListenerScannerTests: XCTestCase {
     func testFindsAnIPv4ListenerUntilItCloses() throws {
         let server = try Listener(family: AF_INET)
-        XCTAssertTrue(try XCTUnwrap(ListenerScanner.listeningPorts()).contains(server.port))
+        XCTAssertEqual(try XCTUnwrap(ListenerScanner.listeners())[server.port], [getpid()])
         server.close()
-        XCTAssertFalse(try XCTUnwrap(ListenerScanner.listeningPorts()).contains(server.port))
+        XCTAssertNil(try XCTUnwrap(ListenerScanner.listeners())[server.port])
     }
 
     // Vite and other dev servers may listen on ::1 only, which connecting to 127.0.0.1 misses.
     func testFindsAnIPv6OnlyListener() throws {
         let server = try Listener(family: AF_INET6)
         defer { server.close() }
-        XCTAssertTrue(try XCTUnwrap(ListenerScanner.listeningPorts()).contains(server.port))
+        XCTAssertEqual(try XCTUnwrap(ListenerScanner.listeners())[server.port], [getpid()])
     }
 
     func testIgnoresASocketThatIsBoundButNotListening() throws {
         let socket = try Listener(family: AF_INET, listens: false)
         defer { socket.close() }
-        XCTAssertFalse(try XCTUnwrap(ListenerScanner.listeningPorts()).contains(socket.port))
+        XCTAssertNil(try XCTUnwrap(ListenerScanner.listeners())[socket.port])
     }
 }
 

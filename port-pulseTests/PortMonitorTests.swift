@@ -10,7 +10,7 @@ final class PortMonitorTests: XCTestCase {
 
     override func setUp() async throws {
         settings = AppSettings(defaults: temporaryDefaults())
-        monitor = PortMonitor(settings: settings) { [ports] in ports.value }
+        monitor = PortMonitor(settings: settings, table: ports.table)
     }
 
     override func tearDown() async throws {
@@ -66,6 +66,35 @@ final class PortMonitorTests: XCTestCase {
         await waitUntil { self.monitor.status == .running }
     }
 
+    func testACheckAskedForDuringAnotherRunsAfterIt() async {
+        let gate = Gate()
+        monitor = PortMonitor(settings: settings, table: gate.table)
+        var starts: [ContinuousClock.Instant] = []
+        monitor.onScan = { starts.append($0.startedAt) }
+        monitor.check()
+        await waitUntil { gate.waiting == 1 }
+        let asked = ContinuousClock.now
+        monitor.check()
+        monitor.check()
+        gate.open()
+        await waitUntil { starts.count == 2 && !self.monitor.isChecking }
+        XCTAssertLessThan(starts[0], asked)
+        XCTAssertGreaterThan(starts[1], asked)
+    }
+
+    func testAResultForThePreviousPortIsNotShown() async {
+        let gate = Gate()
+        monitor = PortMonitor(settings: settings, table: gate.table)
+        var ports: [UInt16] = []
+        monitor.onScan = { ports.append($0.port) }
+        monitor.check()
+        await waitUntil { gate.waiting == 1 }
+        settings.port = 8080
+        gate.open()
+        await waitUntil { !ports.isEmpty && !self.monitor.isChecking }
+        XCTAssertEqual(ports, [8080])
+    }
+
     func testChangingTheIntervalTakesEffectAtOnce() async {
         settings.interval = 60
         monitor.start()
@@ -94,5 +123,29 @@ final class Ports: @unchecked Sendable {
         get { lock.withLock { count += 1; return ports } }
         set { lock.withLock { ports = newValue } }
     }
+    var table: ProcessTable {
+        ProcessTable(
+            listeners: { self.value.map { ports in Dictionary(uniqueKeysWithValues: ports.map { ($0, [99]) }) } },
+            process: { _ in nil }
+        )
+    }
     var reads: Int { lock.withLock { count } }
+}
+
+/// A process table whose first read waits until the test lets it go on.
+private final class Gate: @unchecked Sendable {
+    private let lock = NSLock()
+    private let semaphore = DispatchSemaphore(value: 0)
+    private var reads = 0
+    var waiting: Int { lock.withLock { reads } }
+    func open() { semaphore.signal() }
+    var table: ProcessTable {
+        ProcessTable(
+            listeners: {
+                if self.lock.withLock({ self.reads += 1; return self.reads == 1 }) { self.semaphore.wait() }
+                return [3000: [99]]
+            },
+            process: { _ in nil }
+        )
+    }
 }
