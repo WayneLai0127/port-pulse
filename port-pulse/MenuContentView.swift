@@ -5,12 +5,15 @@ struct MenuContentView: View {
     @ObservedObject var monitor: PortMonitor
     @ObservedObject var portEntry: PortEntry
     let stop: StopController
+    let list: PortListController
     @FocusState private var isEditingPort: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             status
             PortHoldersView(settings: settings, monitor: monitor, stop: stop)
+            Divider()
+            PortListView(settings: settings, monitor: monitor, stop: stop, list: list)
             Divider()
             portField
             Picker("Check every", selection: $settings.interval) {
@@ -26,7 +29,7 @@ struct MenuContentView: View {
                 .accessibilityIdentifier("quit")
         }
         .padding()
-        .frame(width: 280)
+        .frame(width: 300)
     }
 
     private var status: some View {

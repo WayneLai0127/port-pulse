@@ -1,6 +1,6 @@
 """demo-server.py <port> <kind>: a server on 127.0.0.1 for recordings.
 
-plain       serves until it is stopped
+plain       serves until it is stopped, also as "list"
 busy        listens but never accepts, like a dev server that is stuck in a long task
 stubborn    ignores the polite stop signal
 supervised  a parent restarts it whenever it stops

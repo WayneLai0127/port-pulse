@@ -1,4 +1,4 @@
-import Darwin
+import Foundation
 
 /// Where the app looks up processes. Tests pass their own.
 struct ProcessTable: Sendable {
@@ -24,6 +24,26 @@ struct ProcessTable: Sendable {
             next = process(pid)?.parent
         }
         return ancestors
+    }
+
+    /// Reads each process at most once. Meant for a single scan, since the answers do not change.
+    func cached() -> ProcessTable {
+        let cache = Cache()
+        return ProcessTable(listeners: listeners, process: { [process] in cache.value(for: $0, or: process) })
+    }
+
+    private final class Cache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var processes: [pid_t: RunningProcess?] = [:]
+
+        func value(for pid: pid_t, or read: (pid_t) -> RunningProcess?) -> RunningProcess? {
+            lock.withLock {
+                if let known = processes[pid] { return known }
+                let process = read(pid)
+                processes[pid] = .some(process)
+                return process
+            }
+        }
     }
 
     #if DEBUG

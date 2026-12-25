@@ -210,6 +210,16 @@ final class StopControllerTests: XCTestCase {
         stop.confirm()
     }
 
+    // The process keeps its pid and start time, so only its name and path tell.
+    func testDropsTheQuestionWhenTheProcessBecomesAnotherProgram() async {
+        stop.ask(toStop: server, with: .terminate)
+        world.run(.fake(500, name: "ruby", path: "/opt/ruby"), on: 3000)
+        await check()
+        XCTAssertNil(stop.confirmation)
+        XCTAssertEqual(stop.message, "node (pid 500) no longer uses port 3000.")
+        XCTAssertEqual(world.signals, [])
+    }
+
     /// Runs a check that starts now, and waits for it.
     private func check() async {
         let forward = monitor.onScan

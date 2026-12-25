@@ -40,12 +40,13 @@ struct PortHoldersView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: process.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                         Text(verbatim: details(of: holder)).font(.caption).foregroundStyle(.secondary)
+                        uptime(of: process)
                     }
                     Spacer()
                     button(for: process, index: index)
                 }
-                if let folder = process.folder, folder != "/" {
-                    Text(verbatim: (folder as NSString).abbreviatingWithTildeInPath)
+                if let folder = process.shownFolder {
+                    Text(verbatim: folder)
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
                 }
                 if let reason = StopRule.reason(against: process, port: settings.port) {
@@ -91,6 +92,12 @@ struct PortHoldersView: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func uptime(of process: RunningProcess) -> some View {
+        let seconds = Uptime.seconds(since: process.startTime, now: monitor.listedAt ?? Date())
+        let isPinned = settings.pinnedPorts.contains(settings.port)
+        return UptimeText(seconds: seconds, isStale: Uptime.isStale(seconds, process: process, port: settings.port, isPinned: isPinned))
     }
 
     private func details(of holder: PortHolder) -> String {

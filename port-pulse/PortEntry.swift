@@ -22,6 +22,11 @@ final class PortEntry: ObservableObject {
     /// Closing the menu keeps a valid port and drops an invalid one.
     func finish() {
         commit()
+        showCurrentPort()
+    }
+
+    /// Drops what was typed.
+    func showCurrentPort() {
         text = String(settings.port)
         isInvalid = false
     }

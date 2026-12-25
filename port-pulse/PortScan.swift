@@ -15,14 +15,22 @@ struct PortScan: Sendable {
     /// Nil if the listeners could not be read.
     let pids: Set<pid_t>?
     let holders: [PortHolder]
+    /// The other ports, sorted. Nil unless they were asked for.
+    let listings: [PortListing]?
 
     var status: PortStatus { pids.map { $0.isEmpty ? .idle : .running } ?? .unknown }
 
-    init(port: UInt16, table: ProcessTable, startedAt: ContinuousClock.Instant) {
+    init(port: UInt16, table: ProcessTable, startedAt: ContinuousClock.Instant, listsAllPorts: Bool = false) {
+        let table = table.cached()
+        let listeners = table.listeners()
         self.port = port
         self.startedAt = startedAt
-        pids = table.listeners().map { $0[port] ?? [] }
+        pids = listeners.map { $0[port] ?? [] }
         holders = Self.holders(of: pids ?? [], in: table)
+        listings = !listsAllPorts ? nil : listeners?.filter { $0.key != port }.sorted { $0.key < $1.key }.compactMap { port, pids in
+            let holders = Self.holders(of: pids, in: table)
+            return holders.isEmpty ? nil : PortListing(port: port, holders: holders)
+        }
     }
 
     /// Servers such as nginx and gunicorn share one socket with their workers. The topmost process is the one to stop.

@@ -1,4 +1,4 @@
-// Built as "limactl" for one recording: a process that Port Pulse must not offer to stop.
+// A listener that recordings build under other names: "limactl", which Port Pulse must not offer to stop, and a demo app.
 #include <arpa/inet.h>
 #include <stdlib.h>
 #include <sys/socket.h>
