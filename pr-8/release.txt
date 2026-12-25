@@ -1,0 +1,49 @@
+commit 6a522b9
+$ scripts/build-release 0.0.0 out && scripts/smoke-test out/Port-Pulse-0.0.0.zip
+no recording code in …/Build/Products/Release/port-pulse.app
+b6eb319e3330ff01c440d3541f4485a60b7731f8a748b97e01c5739dedc8aa09  Port-Pulse-0.0.0.zip
+version 0.0.0 started on arm64 and kept running for 5 s
+version 0.0.0 started on x86_64 and kept running for 5 s
+$ lipo -archs
+x86_64 arm64
+$ codesign --display --verbose=2
+Identifier=wayne.port-pulse
+Format=app bundle with Mach-O universal (x86_64 arm64)
+CodeDirectory v=20500 size=1777 flags=0x10002(adhoc,runtime) hashes=49+3 location=embedded
+Signature=adhoc
+Info.plist entries=23
+TeamIdentifier=not set
+Runtime Version=27.2.0
+Sealed Resources version=2 rules=13 files=2
+Internal requirements count=0 size=12
+Total signatures=1
+Chosen signature=1
+$ codesign --display --entitlements -   (none)
+$ plutil -p Info.plist
+  "CFBundleDisplayName" => "Port Pulse"
+  "CFBundleIconFile" => "AppIcon"
+  "CFBundleIconName" => "AppIcon"
+  "CFBundleInfoDictionaryVersion" => "6.0"
+  "CFBundleShortVersionString" => "0.0.0"
+  "CFBundleVersion" => "0.0.0"
+  "DTPlatformVersion" => "27.2"
+  "LSMinimumSystemVersion" => "14.0"
+$ spctl --assess   (rejected, as expected without notarization)
+port-pulse.app: rejected
+$ unzip -l
+Archive:  Port-Pulse-0.0.0.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  12-25-2026 13:44   port-pulse.app/
+        0  12-25-2026 13:44   port-pulse.app/Contents/
+        0  12-25-2026 13:44   port-pulse.app/Contents/_CodeSignature/
+     2672  12-25-2026 13:44   port-pulse.app/Contents/_CodeSignature/CodeResources
+        0  12-25-2026 13:44   port-pulse.app/Contents/MacOS/
+  1597008  12-25-2026 13:44   port-pulse.app/Contents/MacOS/port-pulse
+        0  12-25-2026 13:44   port-pulse.app/Contents/Resources/
+    41517  12-25-2026 13:44   port-pulse.app/Contents/Resources/AppIcon.icns
+   308680  12-25-2026 13:44   port-pulse.app/Contents/Resources/Assets.car
+     1488  12-25-2026 13:44   port-pulse.app/Contents/Info.plist
+        8  12-25-2026 13:44   port-pulse.app/Contents/PkgInfo
+---------                     -------
+  1951373                     11 files
