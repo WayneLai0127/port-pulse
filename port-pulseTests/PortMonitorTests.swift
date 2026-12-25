@@ -4,99 +4,83 @@ import XCTest
 
 @MainActor
 final class PortMonitorTests: XCTestCase {
-    func testDefaults() {
-        let monitor = PortMonitor { [] }
-        XCTAssertEqual(monitor.port, 3000)
-        XCTAssertEqual(monitor.interval, 5)
-        XCTAssertEqual(monitor.status, .unknown)
-        XCTAssertFalse(monitor.isMonitoring)
+    private let ports = Ports([3000])
+    private var settings: AppSettings!
+    private var monitor: PortMonitor!
+
+    override func setUp() async throws {
+        settings = AppSettings(defaults: temporaryDefaults())
+        monitor = PortMonitor(settings: settings) { [ports] in ports.value }
+    }
+
+    override func tearDown() async throws {
+        monitor.stop()
     }
 
     func testStatusFollowsTheScan() async {
-        let ports = Ports([3000])
-        let monitor = PortMonitor { ports.value }
-        await check(monitor, becomes: .running)
+        XCTAssertNil(monitor.status)
+        monitor.check()
+        await waitUntil { self.monitor.status == .running }
         ports.value = []
-        await check(monitor, becomes: .idle)
+        monitor.check()
+        await waitUntil { self.monitor.status == .idle }
         ports.value = nil
-        await check(monitor, becomes: .unknown)
+        monitor.check()
+        await waitUntil { self.monitor.status == .unknown }
     }
 
     // The menu bar icon used to flicker because every check reported IDLE before RUNNING.
     func testRepeatedChecksDoNotTouchAnUnchangedStatus() async {
-        let ports = Ports([3000])
-        let monitor = PortMonitor { ports.value }
-        await check(monitor, becomes: .running)
+        monitor.check()
+        await waitUntil { self.monitor.status == .running }
 
-        var published: [PortStatus] = []
+        var published: [PortStatus?] = []
         let subscription = monitor.$status.dropFirst().sink { published.append($0) }
         for scans in 2...6 {
             monitor.check()
-            await waitUntil { ports.reads >= scans && !monitor.isChecking }
+            await waitUntil { self.ports.reads >= scans && !self.monitor.isChecking }
         }
         subscription.cancel()
         XCTAssertEqual(published, [])
     }
 
     func testKeepsCheckingUntilStopped() async {
-        let ports = Ports([3000])
-        let monitor = PortMonitor { ports.value }
-        XCTAssertTrue(monitor.setInterval("1"))
+        settings.interval = 1
         monitor.start()
-        await waitUntil { ports.reads >= 3 } // one at once, then the timer
+        await waitUntil { self.ports.reads >= 3 } // one at once, then the timer
         monitor.stop()
         XCTAssertFalse(monitor.isMonitoring)
 
-        await waitUntil { !monitor.isChecking }
+        await waitUntil { !self.monitor.isChecking }
         let reads = ports.reads
         try? await Task.sleep(for: .seconds(1.5))
         XCTAssertEqual(ports.reads, reads)
     }
 
     func testChangingThePortChecksItAtOnce() async {
-        let monitor = PortMonitor { [8080] }
-        await check(monitor, becomes: .idle)
-        let running = expectation(description: "running")
-        let subscription = monitor.$status.sink { if $0 == .running { running.fulfill() } }
-        XCTAssertTrue(monitor.setPort("8080"))
-        await fulfillment(of: [running], timeout: 2)
-        subscription.cancel()
+        ports.value = [8080]
+        settings.interval = 60
+        monitor.start()
+        await waitUntil { self.monitor.status == .idle }
+        settings.port = 8080
+        await waitUntil { self.monitor.status == .running }
     }
 
-    func testRejectsInvalidPorts() {
-        let monitor = PortMonitor { [] }
-        for text in ["", "0", "-1", "65536", "80a", "3 000"] {
-            XCTAssertFalse(monitor.setPort(text), text)
-            XCTAssertEqual(monitor.port, 3000)
-        }
-        XCTAssertTrue(monitor.setPort("65535"))
-        XCTAssertEqual(monitor.port, 65535)
+    func testChangingTheIntervalTakesEffectAtOnce() async {
+        settings.interval = 60
+        monitor.start()
+        await waitUntil { self.monitor.status == .running }
+        let reads = ports.reads
+        settings.interval = 1
+        await waitUntil { self.ports.reads >= reads + 2 }
     }
+}
 
-    func testRejectsInvalidIntervals() {
-        let monitor = PortMonitor { [] }
-        for text in ["", "0", "0.5", "-5", "3601", "nan", "inf", "abc"] {
-            XCTAssertFalse(monitor.setInterval(text), text)
-            XCTAssertEqual(monitor.interval, 5)
-        }
-        XCTAssertTrue(monitor.setInterval("1.5"))
-        XCTAssertEqual(monitor.interval, 1.5)
-    }
-
-    private func waitUntil(_ condition: () -> Bool, line: UInt = #line) async {
+extension XCTestCase {
+    @MainActor
+    func waitUntil(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
         for _ in 0..<1000 where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertTrue(condition(), "timed out", line: line)
-    }
-
-    private func check(_ monitor: PortMonitor, becomes status: PortStatus) async {
-        let reached = expectation(description: status.rawValue)
-        reached.assertForOverFulfill = false
-        let subscription = monitor.$status.sink { if $0 == status { reached.fulfill() } }
-        monitor.check()
-        await fulfillment(of: [reached], timeout: 2)
-        subscription.cancel()
-        await Task.yield()
-        XCTAssertEqual(monitor.status, status)
+        XCTAssertTrue(condition(), "timed out", file: file, line: line)
     }
 }
 

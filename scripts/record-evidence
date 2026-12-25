@@ -2,20 +2,23 @@
 # record-evidence <app> <seconds> <output directory> <scenario>
 #
 # Runs a Debug build with a scenario (see ScenarioDriver.swift) and records only that app's own windows.
-# Writes app.mp4, app.gif and scenario.log. The scenario must end with "quit" before the recording does.
+# Writes app.mp4, app.gif and scenario.log. The scenario must end with "quit" or "click quit" before the recording does.
 # SERVE=<port> runs a demo server on 127.0.0.1 meanwhile, and logs who listens on that port before, during and after.
 # BUSY=1 makes that a server that listens but never accepts.
 # REVISION=<commit> names the build in the log, when it is not the one checked out here.
+# DEFAULTS=<suite> keeps the app's settings in that suite for a second launch. Otherwise they are thrown away.
 # CROP=<x,y,width,height> limits the recording to part of the main display, in points from the top left.
 # Look at the frames before publishing them. Needs the Screen Recording permission, and ffmpeg for the GIF.
 set -euo pipefail
-[ $# = 4 ] || { sed -n '2,11p' "$0"; exit 2; }
+[ $# = 4 ] || { sed -n '2,12p' "$0"; exit 2; }
 app=$1 seconds=$2 out=$3 scenario=$4 port=${SERVE:-}
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 pids=()
+suite=${DEFAULTS:-port-pulse-scenario-$$}
 cleanup() {
   for pid in ${pids[@]+"${pids[@]}"}; do kill "$pid" 2>/dev/null || true; done
+  [ -n "${DEFAULTS:-}" ] || defaults delete "$suite" >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -44,12 +47,14 @@ if [ -n "$port" ]; then
   listeners "during" >> "$log"
 fi
 
-PORT_PULSE_SCENARIO="$scenario" "$app/Contents/MacOS/port-pulse" >> "$log" 2> "$work/stderr.log" &
+PORT_PULSE_SCENARIO="$scenario" PORT_PULSE_DEFAULTS="$suite" "$app/Contents/MacOS/port-pulse" >> "$log" 2> "$work/stderr.log" &
 pid=$!; pids+=("$pid"); disown "$pid"
 "$work/recorder" "$pid" "$seconds" "$out/app.mp4" "${CROP:-}"
 
 if grep 'SCENARIO FAILED' "$log"; then exit 1; fi
 tail -1 "$log" | grep -q ' quit | ' || { echo "the recording ended before the scenario did"; exit 1; }
+if kill -0 "$pid" 2>/dev/null; then echo "the app is still running after quit"; exit 1; fi
+echo "app exited, pid $pid" >> "$log"
 if [ -n "$port" ]; then
   listeners "still during" >> "$log"
   kill "$server"; sleep 0.5
